@@ -837,14 +837,17 @@ function visitInfo(v){
 function renderFeed(){
   const items=[];
   for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid])for(const v of progress[uid][n]){items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
+  for(const uid in hlv){if(!members[uid])continue;for(const x of HL){const v=hlv[uid][x.k];if(v)items.push({uid,hl:x,v,key:(v.ts>1e11?v.ts:0)||Date.parse((v.d||'1970-01-01')+'T12:00:00')})}}
   items.sort((a,b)=>b.key-a.key);
   $('#feed').innerHTML=items.slice(0,15).map(x=>{
+    if(x.hl){const d=String(x.v.d||''),vt=x.v.ts>1e11?x.v:{d};const inf=[x.hl.s,d&&x.v.ts>1e11&&d!==ymd(new Date(x.v.ts))?'am '+fmtD(d):''].filter(Boolean).join(' · ');
+      return `<button class="fe" data-u="${esc(x.uid)}" data-h="${x.hl.k}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat das Highlight <b>${esc(x.hl.n)}</b> abgehakt</span><time>${esc(ago(vt))}</time><small>★ ${esc(inf)}</small></button>`}
     const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
     const det=[visitInfo(x.v),actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t].filter(Boolean).join(' · ');
     const fv=firstOf(x.n),first=fv&&fv.uid===x.uid&&fv.id===x.v.id,again=vs(x.uid,x.n)[0].id!==x.v.id;
     return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> ${again?'wieder besucht':'abgehakt'}${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`}).join('')||'<p class="empty">Noch keine Einträge.</p>';
 }
-$('#feed').onclick=e=>{const b=e.target.closest('.fe');if(!b)return;view(b.dataset.u);openSheet(b.dataset.n);if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
+$('#feed').onclick=e=>{const b=e.target.closest('.fe');if(!b)return;view(b.dataset.u);if(b.dataset.h){openHl(b.dataset.h);return}openSheet(b.dataset.n);if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 function renderStats(){
   const s=st();
   $('#bzl').innerHTML=BZ.map(b=>{const all=D.f.filter(f=>f.b===b),d=all.filter(f=>s[f.n]).length;
