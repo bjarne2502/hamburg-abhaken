@@ -34,6 +34,8 @@ button:disabled{cursor:default}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
 .sw button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px #fff}
 .sw button.on{border-color:var(--ink)}
+.sw button.tk{opacity:.35}
+.sw button.tk::after{content:'✕';color:#fff;font-size:14px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -440,6 +442,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
       <input class="inp" id="pname" maxlength="30" aria-label="Anzeigename">
       <div class="sw" id="pcol" style="margin-top:12px"></div>
       <div class="btns"><button class="btn pri" id="psave">Speichern</button><button class="btn" id="logout">Abmelden</button></div>
+      <button class="lnk" id="pdel" style="margin-top:6px">Mein Profil und alle meine Einträge löschen</button>
       <div class="msg" id="pmsg"></div>
     </div>
     <div>
@@ -501,6 +504,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
     <p class="sub" id="gsub"></p>
     <div id="gLogin" hidden>
       <button class="btn pri" id="gGoogle">Mit Google anmelden</button>
+      <p id="gIosHint" class="sub" style="font-size:13.5px;margin:8px 0 0" hidden>Tipp: In der Startbildschirm-App auf dem iPhone klappt die Anmeldung mit E-Mail und Passwort am zuverlässigsten.</p>
       <div class="or">oder mit E-Mail</div>
       <input class="inp" id="gMail" type="email" autocomplete="email" placeholder="E-Mail" aria-label="E-Mail" style="margin-top:12px">
       <input class="inp" id="gPw" type="password" autocomplete="current-password" placeholder="Passwort (mind. 6 Zeichen)" aria-label="Passwort" style="margin-top:10px">
@@ -537,8 +541,8 @@ const FIREBASE_CONFIG = {
 /* ============================================================ */
 
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteField,collection,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,updateDoc,deleteField,deleteDoc,collection,onSnapshot,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -628,7 +632,7 @@ svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch0=null});
 svg.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(e.deltaY*.0015),cx,cy)},{passive:false});
 const ctr=()=>[vb.x+vb.w/2,vb.y+vb.h/2];
 const mbox=$('.mapbox'),fsBtn=$('#zfs'),fsIcon=fsBtn.innerHTML;
-function setFs(on){mbox.classList.toggle('fs',on);document.body.classList.toggle('nofl',on);fsBtn.innerHTML=on?'<span style="font-size:20px">✕</span>':fsIcon;fsBtn.setAttribute('aria-label',on?'Vollbild beenden':'Vollbild')}
+function setFs(on){setTimeout(syncHist,0);mbox.classList.toggle('fs',on);document.body.classList.toggle('nofl',on);fsBtn.innerHTML=on?'<span style="font-size:20px">✕</span>':fsIcon;fsBtn.setAttribute('aria-label',on?'Vollbild beenden':'Vollbild')}
 fsBtn.onclick=()=>setFs(!mbox.classList.contains('fs'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mbox.classList.contains('fs')&&!sel)setFs(false)});
 $('#zin').onclick=()=>zoomAt(.6,...ctr());$('#zout').onclick=()=>zoomAt(1/.6,...ctr());$('#zfit').onclick=fit;
@@ -651,8 +655,8 @@ const vs=(uid,n)=>(progress[uid]&&progress[uid][n])||[];
 const latest=a=>a[a.length-1];
 let selV=null;
 function curV(){const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
-function openSheet(n){sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.scrollTop=0;sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
-function closeSheet(){sel=null;sheet.classList.remove('open');renderMap()}
+function openSheet(n){setTimeout(syncHist,0);sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.scrollTop=0;sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
+function closeSheet(){setTimeout(syncHist,0);sel=null;sheet.classList.remove('open');renderMap()}
 $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
 const nameOf=uid=>(members[uid]&&members[uid].name)||'?';
@@ -1192,8 +1196,8 @@ const INTRO=[
 let introI=0;
 function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
   $('#introD').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#introBack').style.visibility=introI?'':'hidden';$('#introNext').textContent=introI===INTRO.length-1?'Los geht’s':'Weiter';$('#introSkip').style.visibility=introI===INTRO.length-1?'hidden':''}
-function openIntro(){if($('#intro').classList.contains('show'))return;introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
-function closeIntro(){$('#intro').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhIntro','1');if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({intro:true}).catch(()=>{})}}
+function openIntro(){if($('#intro').classList.contains('show'))return;setTimeout(syncHist,0);introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
+function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhIntro','1');if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({intro:true}).catch(()=>{})}}
 $('#introNext').onclick=()=>{if(introI<INTRO.length-1){introI++;renderIntro()}else closeIntro()};
 $('#introBack').onclick=()=>{if(introI){introI--;renderIntro()}};
 $('#introSkip').onclick=closeIntro;
@@ -1214,13 +1218,13 @@ function renderHl(){
   $('#hlG').innerHTML=HL.map(x=>{const v=H[x.k];return `<button class="hc${v?' ok':''}" data-h="${x.k}"><span class="hcic">${hIc(x.k)}</span><b>${esc(x.n)}</b><small>${esc(x.s)}${v?' · ✓'+(v.d?' '+esc(fmtD(v.d)):''):''}</small></button>`}).join('');
 }
 const hsheet=$('#hsheet');
-function openHl(k){hsel=k;renderHSheet();hsheet.classList.add('open')}
-function closeHl(){hsel=null;hsheet.classList.remove('open')}
-function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine()||viewing===me,v=hOf(me)[x.k];
+function openHl(k){setTimeout(syncHist,0);hsel=k;renderHSheet();hsheet.classList.add('open')}
+function closeHl(){setTimeout(syncHist,0);hsel=null;hsheet.classList.remove('open')}
+function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine(),v=hOf(viewing)[x.k];
   $('#hsIc').innerHTML=hIc(x.k);$('#hsN').textContent=x.n;$('#hsT').textContent=x.t||'';$('#hsS').innerHTML=`<button class="lnk" data-go="${esc(x.s)}" style="min-height:0;padding:0">${esc(x.s)}</button>`;
-  const t=$('#hsTog');t.classList.toggle('on',!!v);t.textContent=v?'✓ Abgehakt':'Abhaken';
+  const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));$('#hsDate').disabled=!own;
   $('#hsDateBox').style.display=v?'':'none';
-  const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!me?'none':'flex';
+  const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
   if(!v&&hsAlsoFor!==x.k){hsAlsoFor=x.k;$('#hsAlso').checked=!sv.length}
   $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';if(document.activeElement!==$('#hsDate'))$('#hsDate').value=v&&/^\d{4}-\d\d-\d\d$/.test(v.d)?v.d:'';
   const who=Object.keys(members).filter(u=>hOf(u)[x.k]);
@@ -1228,11 +1232,17 @@ function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)ret
 }
 $('#hlG').onclick=e=>{const b=e.target.closest('[data-h]');if(b)openHl(b.dataset.h)};
 $('#hsClose').onclick=closeHl;
+let hPushed=false,hFromPop=false;
+const anyOpen=()=>!!(sel&&sheet.classList.contains('open'))||!!hsel||$('#intro').classList.contains('show')||$('.mapbox').classList.contains('fs');
+function syncHist(){if(hFromPop)return;const o=anyOpen();if(o&&!hPushed){history.pushState({hh:1},'');hPushed=true}else if(!o&&hPushed){hPushed=false;history.back()}}
+window.addEventListener('popstate',()=>{if(!hPushed)return;hPushed=false;hFromPop=true;
+  if(hsel)closeHl();else if(sel&&sheet.classList.contains('open'))closeSheet();else if($('#intro').classList.contains('show'))closeIntro();else if($('.mapbox').classList.contains('fs'))setFs(false);
+  setTimeout(()=>{hFromPop=false;syncHist()},0)});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#sheet,#hsheet,#map,#toast,#intro,#gate'))return;if(sel&&sheet.classList.contains('open'))closeSheet();if(hsel)closeHl()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();else if(sel)closeSheet()}});
-$('#hsTog').onclick=()=>{if(!hsel||!me)return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d=today();saveHl(hsel,{d,ts:Date.now()});
+$('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d=today();saveHl(hsel,{d,ts:Date.now()});
     if($('#hsAlso').checked&&x){saveVisits(x.s,[...vs(me,x.s),{id:newId(),a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
-$('#hsDate').onchange=e=>{if(!hsel)return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d:e.target.value||''})};
+$('#hsDate').onchange=e=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d:e.target.value||''})};
 $('#hsS').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeHl();openSheet(b.dataset.go);focusOn(b.dataset.go)}};
 $('#hsWho').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 let hlPts=null;
@@ -1264,7 +1274,7 @@ $('#flt').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;for(const
 $('#list').onclick=e=>{const it=e.target.closest('.it');if(!it)return;const n=it.dataset.n;openSheet(n);if(byN[n].d){focusOn(n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 
 /* ---------- Farbwahl ---------- */
-function swatches(el,cur){el.innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" class="${c===cur?'on':''}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('');el.dataset.v=cur}
+function swatches(el,cur,taken){const tk=taken||{};el.innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" class="${c===cur?'on':''}${tk[c]&&c!==cur?' tk':''}" style="background:${c}" aria-label="Farbe ${c}${tk[c]?' (schon vergeben an '+esc(tk[c])+')':''}" title="${tk[c]?'Schon vergeben an '+esc(tk[c]):''}"></button>`).join('');el.dataset.v=cur}
 function swClick(el){el.onclick=e=>{const c=e.target.dataset.c;if(!c)return;el.dataset.v=c;for(const b of el.children)b.classList.toggle('on',b.dataset.c===c)}}
 swatches($('#jCol'),COLORS[0]);swClick($('#jCol'));swClick($('#pcol'));
 
@@ -1274,11 +1284,12 @@ function showGate(mode,sub){
   gate.classList.add('show');$('#gLogin').hidden=mode!=='login';$('#gJoin').hidden=mode!=='join';
   $('#gsub').textContent=sub||(mode==='login'?'Melde dich an, um mitzumachen.':'Fast geschafft: Wähle Name und Farbe und gib den Gruppen-Code ein.');
   $('#gerr').textContent='';
+  const sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;$('#gIosHint').hidden=!(sa&&/iPhone|iPad|iPod/.test(navigator.userAgent));
 }
 const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.','auth/user-not-found':'E-Mail oder Passwort stimmt nicht.',
   'auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.',
   'auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/popup-blocked':'Das Anmeldefenster wurde blockiert. Bitte Pop-ups erlauben oder mit E-Mail anmelden.',
-  'auth/popup-closed-by-user':'Anmeldung abgebrochen.','auth/network-request-failed':'Keine Internetverbindung.','auth/unauthorized-domain':'Diese Adresse ist in Firebase noch nicht als erlaubte Domain eingetragen.',
+  'auth/popup-closed-by-user':'Anmeldung abgebrochen. Falls das Google-Fenster nicht richtig aufging: bitte mit E-Mail anmelden.','auth/network-request-failed':'Keine Internetverbindung.','auth/unauthorized-domain':'Diese Adresse ist in Firebase noch nicht als erlaubte Domain eingetragen.',
   'auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.'};
 const gErr=e=>{$('#gerr').textContent=ERR[e&&e.code]||('Fehler: '+((e&&e.code)||e))};
 
@@ -1296,6 +1307,11 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
   $('#gReset').onclick=()=>{const m=$('#gMail').value.trim();if(!m){$('#gerr').textContent='Erst oben die E-Mail eintragen.';return}
     sendPasswordResetEmail(auth,m).then(()=>{$('#gerr').textContent='Mail zum Zurücksetzen ist unterwegs.'}).catch(gErr)};
   $('#jOut').onclick=$('#logout').onclick=()=>signOut(auth);
+  $('#pdel').onclick=async()=>{if(!me)return;
+    if(!confirm('Wirklich dein Profil mit allen Stadtteilen, Besuchen und Highlights löschen? Das kann nicht rückgängig gemacht werden.'))return;
+    try{const u=auth.currentUser;await deleteDoc(doc(db,'progress',me));await deleteDoc(doc(db,'members',me));lsSet('hhIntro','');
+      try{await deleteUser(u)}catch(e){await signOut(auth)}
+    }catch(e){$('#pmsg').textContent='Löschen fehlgeschlagen ('+(e.code||e)+')'}};
 
   let unsubs=[];
   const stop=()=>{unsubs.forEach(u=>u());unsubs=[];members={};progress={};viewing=null};
@@ -1329,7 +1345,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
       clearTimeout(t);members={};
       snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color),home:byN[v.home]?v.home:null,fav:byN[v.fav]?v.fav:null,intro:!!v.intro}});
       if(!members[viewing])viewing=me;
-      if(members[me]&&document.activeElement!==$('#pname')){$('#pname').value=members[me].name;swatches($('#pcol'),members[me].color)}
+      if(members[me]&&document.activeElement!==$('#pname')){$('#pname').value=members[me].name;swatches($('#pcol'),members[me].color,Object.fromEntries(Object.keys(members).filter(u=>u!==me).map(u=>[members[u].color,members[u].name])))}
       renderAll();
       if(members[me]&&!members[me].intro&&lsGet('hhIntro')!=='1')openIntro();
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
