@@ -61,14 +61,15 @@ h1{font-size:clamp(34px,7vw,52px)}
 <style>
 .mapbox{position:relative;background:var(--card);border-block:1px solid var(--line)}
 #map{display:block;width:100%;height:min(64vh,680px);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-#map path{fill:var(--open);stroke:#bcc6cd;stroke-width:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .2s}
+#map path{fill:var(--open);stroke:none;stroke-width:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .2s}
 #map path.done{fill:var(--done)}
-#map path.sel{stroke:var(--ink);stroke-width:3}
+#map #selp{fill:none;stroke:var(--ink);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 #map #hvs2{fill:none;stroke:#fff;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 #map #hvs{fill:none;stroke:#fff;stroke-width:2.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 #map.far #hvs{display:none}
 #map.far #babc{stroke-width:2.6}
 #map.far #bab{stroke-width:1.4}
+#map #stb{fill:none;stroke:#a3aeb6;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 #map #babc{fill:none;stroke:#d6bd78;stroke-width:4.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 #map #airArea{fill:#e1e6ea;stroke:none;pointer-events:none}
 #map #bab{fill:none;stroke:#f7e4ab;stroke-width:2.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
@@ -89,7 +90,7 @@ h1{font-size:clamp(34px,7vw,52px)}
 .hint{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 190px);font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
 </style>
 <section class="mapbox">
-  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="bzl-path"></path><path id="babc"></path><path id="bab"></path><g id="bzlab"></g><text id="airlab">Flughafen</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
+  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
   <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button></div>
   <div class="hint" id="hint">Stadtteil antippen · ziehen &amp; zoomen</div>
   <button class="loc" id="locate">Wo bin ich?</button>
@@ -290,6 +291,7 @@ D.f.filter(f=>f.d).sort((a,b)=>b.a-a.a).forEach(f=>{
   const t=document.createElementNS(ns,'text');t.setAttribute('x',f.c[0]);t.setAttribute('y',f.c[1]);t.dataset.n=f.n;t.textContent=f.n;gL.appendChild(t);
 });
 $('#bzl-path').setAttribute('d',D.bz||'');
+$('#stb').setAttribute('d',D.f.map(f=>f.d).join(''));
 $('#water').setAttribute('d',D.water||'');
 $('#hvs').setAttribute('d',D.hvs||'');$('#hvs2').setAttribute('d',D.hvs2||'');$('#bab').setAttribute('d',D.bab||'');$('#babc').setAttribute('d',D.bab||'');$('#airArea').setAttribute('d',D.airArea||'');$('#rw').setAttribute('d',D.rw||'');
 if(D.air){$('#airlab').setAttribute('x',D.air[0]);$('#airlab').setAttribute('y',D.air[1])}else $('#airlab').remove();
@@ -411,7 +413,7 @@ function renderMap(){
   document.documentElement.style.setProperty('--done',okColor(members[viewing]&&members[viewing].color));
   for(const p of gS.children){const n=p.dataset.n;p.classList.toggle('done',!!s[n]);p.classList.toggle('sel',n===sel)}
   for(const t of gL.children)t.classList.toggle('done',!!s[t.dataset.n]);
-  const sp=sel&&gS.querySelector(`[data-n="${CSS.escape(sel)}"]`);if(sp)gS.appendChild(sp);
+  $('#selp').setAttribute('d',sel&&byN[sel]?byN[sel].d:'');
   applyVb();
 }
 function renderTop(){
