@@ -42,6 +42,12 @@ h1{font-size:clamp(34px,7vw,52px)}
 .bar{height:8px;background:var(--open);border-radius:4px;overflow:hidden;margin-top:12px}
 .bar i{display:block;height:100%;background:var(--done);width:0;transition:width .4s}
 .store{font-size:13px;color:var(--mute);margin-top:6px}
+.cmprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
+.cmpb{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--ink);background:var(--bg);font-size:15px;font-weight:600}
+.cmpb.on{background:var(--ink);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .people{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
 .people button{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .people button i{width:14px;height:14px;border-radius:50%;flex:none}
@@ -55,7 +61,7 @@ h1{font-size:clamp(34px,7vw,52px)}
     </div>
     <div class="score"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
   </div>
-  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div></div>
+  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div><div class="cmprow"><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
 </header>
 
 <style>
@@ -63,6 +69,8 @@ h1{font-size:clamp(34px,7vw,52px)}
 #map{display:block;width:100%;height:min(64vh,680px);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #map path{fill:var(--open);stroke:none;stroke-width:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .2s}
 #map path.done{fill:var(--done)}
+#map path.mine{fill:var(--mine)}
+#map path.both{fill:url(#both)}
 #map #selp{fill:none;stroke:var(--ink);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 #map #hvs2{fill:none;stroke:#fff;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 #map #hvs{fill:none;stroke:#fff;stroke-width:2.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
@@ -89,7 +97,7 @@ h1{font-size:clamp(34px,7vw,52px)}
 .hint{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 190px);font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
 </style>
 <section class="mapbox">
-  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
+  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
   <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button></div>
   <div class="hint" id="hint">Stadtteil antippen · ziehen &amp; zoomen</div>
   <button class="loc" id="locate">Wo bin ich?</button>
@@ -110,6 +118,10 @@ h1{font-size:clamp(34px,7vw,52px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .chips button.on{background:var(--redsoft);border-color:var(--done);color:var(--done);font-weight:600}
+.first{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.first b{color:var(--ink)}
+.first:empty{display:none}
+.chips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:10px}
 </style>
 <div id="sheet" role="dialog" aria-labelledby="sname">
@@ -123,7 +135,9 @@ h1{font-size:clamp(34px,7vw,52px)}
         <div><div class="lbl">Notiz</div><input class="inp" id="snote" placeholder="z. B. Döner am Bahnhof" maxlength="140"></div>
         <div><div class="lbl">Datum</div><input class="inp" id="sdate" type="date"></div>
       </div>
+      <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
     </div>
+    <div class="first" id="sfirst"></div>
   </div>
 </div>
 
@@ -137,6 +151,12 @@ h2.t{font-size:32px;margin-bottom:14px}
 .rkr b{font-weight:600}
 .rkr span{font-variant-numeric:tabular-nums;font-weight:600}
 .rkr .bar{grid-column:2/-1;margin:0;height:8px}
+.feed{display:grid;gap:2px}
+.fe{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.fe i{width:10px;height:10px;border-radius:50%;align-self:center}
+.fe small{grid-column:2/-1;color:var(--mute);font-size:13px}
+.fe time{color:var(--mute);font-size:13px;white-space:nowrap}
+.rkr small{grid-column:2/-1;color:var(--mute);font-size:13px;font-weight:400}
 .bzl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 32px}
 .bzr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline}
 .bzr b{font-weight:600}
@@ -145,6 +165,7 @@ h2.t{font-size:32px;margin-bottom:14px}
 .bzr.full span{color:var(--done);font-weight:600}
 </style>
 <section class="blk"><div class="wrap"><h2 class="t">Rangliste</h2><div class="rk" id="rank"></div></div></section>
+<section class="blk"><div class="wrap"><h2 class="t">Neuigkeiten</h2><div class="feed" id="feed"></div></div></section>
 <section class="blk"><div class="wrap"><h2 class="t">Bezirke</h2><div class="bzl" id="bzl"></div></div></section>
 
 <style>
@@ -270,7 +291,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const slug=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^A-Za-z0-9]+/g,'_').toLowerCase();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtD=s=>{if(!s)return'';const[y,m,d]=String(s).split('-');return d+'.'+m+'.'+y};
-const ACTS=['Essen','Eis','Kaffee','Sport','Spaziergang','Kultur','Party','Sonstiges'];
+const ACTS=['Essen','Eis','Kaffee','Sport','Fußballspiel','Spaziergang','Kultur','Party','Sonstiges'];
 const BZ=['Hamburg-Mitte','Altona','Eimsbüttel','Hamburg-Nord','Wandsbek','Bergedorf','Harburg'];
 const COLORS=['#d6001c','#0057b8','#008a5e','#e07b00','#7b3fbf','#00838f','#c2185b','#5d6d00','#6d4c41','#37474f'];
 const okColor=c=>COLORS.includes(c)?c:COLORS[0];
@@ -307,6 +328,7 @@ function applyVb(){
     if(show){t.setAttribute('font-size',(12*upp).toFixed(1));t.style.strokeWidth=(3*upp).toFixed(2)}
   }
   svg.classList.toggle('far',zoomedOut);
+  {const pw=10*upp,pt=$('#both');pt.setAttribute('width',pw);pt.setAttribute('height',pw);$('#pA').setAttribute('width',pw/2);$('#pA').setAttribute('height',pw);$('#pB').setAttribute('x',pw/2);$('#pB').setAttribute('width',pw/2);$('#pB').setAttribute('height',pw)}
   $('#hvs2').style.display=(full&&vb.w<full.w/3)?'':'none';
   const mc=$('#me');if(mePt){mc.setAttribute('cx',mePt[0]);mc.setAttribute('cy',mePt[1]);mc.setAttribute('r',(7*upp).toFixed(2));mc.style.strokeWidth=(2.5*upp).toFixed(2)}else mc.setAttribute('r',0);
   const rwW=Math.max(2.3,2*upp);$('#rw').style.strokeWidth=rwW.toFixed(2);
@@ -362,7 +384,18 @@ function renderSheet(){
   $('#snote').disabled=$('#sdate').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
   if(document.activeElement!==$('#sdate'))$('#sdate').value=v?v.d||'':'';
+  const others=Object.keys(members).filter(id=>id!==viewing);
+  const ws=new Set(v&&v.w||[]);
+  const shown=own?others:others.filter(id=>ws.has(id));
+  $('#swithBox').style.display=shown.length?'':'none';
+  $('#swith').innerHTML=shown.map(id=>`<button data-u="${esc(id)}" class="${ws.has(id)?'on':''}" ${own?'':'disabled'}><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}</button>`).join('');
+  const fv=firstOf(sel);
+  let ft='';
+  if(fv)ft=`Erstbesuch: <b>${esc(nameOf(fv.uid))}</b>${fv.d?' am '+esc(fmtD(fv.d)):''}`;
+  if(cmpOn()){const a=progress[me]||{},b=progress[viewing]||{};ft+=(ft?'<br>':'')+`Du: ${a[sel]?'✓ '+esc(fmtD(a[sel].d)):'offen'} · ${esc(nameOf(viewing))}: ${b[sel]?'✓ '+esc(fmtD(b[sel].d)):'offen'}`}
+  $('#sfirst').innerHTML=ft;
 }
+function firstOf(n){let best=null;for(const uid in progress){if(!members[uid])continue;const v=progress[uid][n];if(!v)continue;const key=(v.d||'9999-99-99')+'|'+String(v.ts||9e15).padStart(16,'0');if(!best||key<best.key)best={uid,d:v.d,key}}return best}
 
 /* ---------- Schreiben ---------- */
 let db=null,auth=null;
@@ -370,14 +403,15 @@ function setV(n,v){
   if(!mine()||!db)return;
   const k=slug(n),ref=doc(db,'progress',me);
   const cur={...(progress[me]||{})};if(v)cur[n]=v;else delete cur[n];progress[me]=cur;renderAll();
-  const w=v?setDoc(ref,{s:{[k]:{a:v.a||'',t:v.t||'',d:v.d||''}},upd:serverTimestamp()},{merge:true})
+  const w=v?setDoc(ref,{s:{[k]:{a:v.a||'',t:v.t||'',d:v.d||'',w:v.w||[],ts:v.ts||Date.now()}},upd:serverTimestamp()},{merge:true})
            :updateDoc(ref,{['s.'+k]:deleteField(),upd:serverTimestamp()});
   w.catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'));
 }
-$('#tog').onclick=()=>{const n=sel,s=st();if(s[n]){const old=s[n];setV(n,null);toast(n+' wieder offen',()=>setV(n,old))}else setV(n,{a:'',t:'',d:today()})};
-$('#chips').onclick=e=>{const a=e.target.dataset.a;if(!a||!mine())return;const v={...(st()[sel]||{t:'',d:today()})};v.a=v.a===a?'':a;setV(sel,v)};
-let nt;$('#snote').oninput=e=>{const n=sel,t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>{const v={...(st()[n]||{a:'',d:today()})};v.t=t;setV(n,v)},500)};
-$('#sdate').onchange=e=>{const v={...(st()[sel]||{a:'',t:''})};v.d=e.target.value;setV(sel,v)};
+$('#tog').onclick=()=>{const n=sel,s=st();if(s[n]){const old=s[n];setV(n,null);toast(n+' wieder offen',()=>setV(n,old))}else setV(n,{a:'',t:'',d:today(),w:[],ts:Date.now()})};
+$('#chips').onclick=e=>{const a=e.target.dataset.a;if(!a||!mine())return;const v={...(st()[sel]||{t:'',d:today(),w:[],ts:Date.now()})};v.a=v.a===a?'':a;setV(sel,v)};
+$('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v={...(st()[sel]||{a:'',t:'',d:today(),ts:Date.now()})};const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);v.w=[...w];setV(sel,v)};
+let nt;$('#snote').oninput=e=>{const n=sel,t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>{const v={...(st()[n]||{a:'',d:today(),w:[],ts:Date.now()})};v.t=t;setV(n,v)},500)};
+$('#sdate').onchange=e=>{const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};v.d=e.target.value;setV(sel,v)};
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#toast').classList.add('show');$('#tundo').style.display=undo?'':'none';$('#tundo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('show')};clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 
 /* ---------- Wo bin ich? ---------- */
@@ -409,11 +443,20 @@ locBtn.onclick=()=>{
 
 /* ---------- Anzeige ---------- */
 const count=uid=>Object.keys(progress[uid]||{}).length;
+let cmp=false;
+const cmpOn=()=>cmp&&me&&viewing&&viewing!==me&&members[me];
+$('#cmpBtn').onclick=()=>{cmp=!cmp;renderAll()};
 function renderMap(){
   const s=st();
   document.documentElement.style.setProperty('--done',okColor(members[viewing]&&members[viewing].color));
-  for(const p of gS.children){const n=p.dataset.n;p.classList.toggle('done',!!s[n]);p.classList.toggle('sel',n===sel)}
-  for(const t of gL.children)t.classList.toggle('done',!!s[t.dataset.n]);
+  const c=cmpOn(),m=progress[me]||{},myc=okColor(members[me]&&members[me].color),thc=okColor(members[viewing]&&members[viewing].color);
+  if(c){document.documentElement.style.setProperty('--mine',myc);$('#pA').setAttribute('fill',myc);$('#pB').setAttribute('fill',thc)}
+  for(const p of gS.children){const n=p.dataset.n,t=!!s[n],o=c&&!!m[n];p.classList.toggle('done',t&&!o);p.classList.toggle('mine',o&&!t);p.classList.toggle('both',t&&o);p.classList.toggle('sel',n===sel)}
+  for(const t of gL.children){const n=t.dataset.n;t.classList.toggle('done',!!s[n]||(c&&!!m[n]))}
+  const b=$('#cmpBtn');b.hidden=!(me&&viewing&&viewing!==me&&members[me]);b.classList.toggle('on',!!c);b.textContent=c?'Vergleich beenden':'Mit mir vergleichen';
+  if(c){let a=0,x=0,y=0;for(const f of D.f){const t=!!s[f.n],o=!!m[f.n];if(t&&o)a++;else if(o)x++;else if(t)y++}
+    $('#legend').innerHTML=`<span><i style="background:${myc}"></i>nur du ${x}</span><span><i style="background:${thc}"></i>nur ${esc(nameOf(viewing))} ${y}</span><span><i style="background:repeating-linear-gradient(45deg,${myc} 0 4px,${thc} 4px 8px)"></i>beide ${a}</span>`}
+  else $('#legend').innerHTML='';
   $('#selp').setAttribute('d',sel&&byN[sel]?byN[sel].d:'');
   applyVb();
 }
@@ -426,9 +469,32 @@ function renderTop(){
 function renderRank(){
   const ids=Object.keys(members).sort((a,b)=>count(b)-count(a)||nameOf(a).localeCompare(nameOf(b)));
   let pos=0,last=-1;
+  const fc={};for(const f of D.f){const fv=firstOf(f.n);if(fv)fc[fv.uid]=(fc[fv.uid]||0)+1}
   $('#rank').innerHTML=ids.map((id,i)=>{const c=count(id);if(c!==last){pos=i+1;last=c}const col=okColor(members[id].color);
-    return `<button class="rkr${id===viewing?' on':''}" data-u="${esc(id)}"><span class="pos">${pos}</span><b>${esc(members[id].name)}${id===me?' (du)':''}</b><span>${c}</span><div class="bar"><i style="width:${c/104*100}%;background:${col}"></i></div></button>`}).join('')||'<p class="empty">Noch niemand dabei.</p>';
+    return `<button class="rkr${id===viewing?' on':''}" data-u="${esc(id)}"><span class="pos">${pos}</span><b>${esc(members[id].name)}${id===me?' (du)':''}</b><span>${c}</span><div class="bar"><i style="width:${c/104*100}%;background:${col}"></i></div>${fc[id]?`<small>${fc[id]} ${fc[id]===1?'Erstbesuch':'Erstbesuche'}</small>`:''}</button>`}).join('')||'<p class="empty">Noch niemand dabei.</p>';
+  renderFeed();
 }
+function ago(v){
+  const now=new Date(),t=v.ts?new Date(v.ts):null;
+  if(t&&now-t<36e5)return 'vor '+Math.max(1,Math.round((now-t)/6e4))+' Min.';
+  if(t&&now-t<864e5&&t.getDate()===now.getDate())return 'heute';
+  if(v.d===today())return 'heute';
+  const y=new Date(now);y.setDate(y.getDate()-1);
+  const yd=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+  if(v.d===yd)return 'gestern';
+  return fmtD(v.d);
+}
+function renderFeed(){
+  const items=[];
+  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid]){const v=progress[uid][n];items.push({uid,n,v,key:(v.ts||0)||Date.parse((v.d||'1970-01-01')+'T12:00:00')})}}
+  items.sort((a,b)=>b.key-a.key);
+  $('#feed').innerHTML=items.slice(0,15).map(x=>{
+    const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
+    const det=[x.v.a,w.length?'mit '+w.join(', '):'',x.v.t].filter(Boolean).join(' · ');
+    const fv=firstOf(x.n),first=fv&&fv.uid===x.uid;
+    return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> abgehakt${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`}).join('')||'<p class="empty">Noch keine Einträge.</p>';
+}
+$('#feed').onclick=e=>{const b=e.target.closest('.fe');if(!b)return;view(b.dataset.u);openSheet(b.dataset.n);if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 function renderStats(){
   const s=st();
   $('#bzl').innerHTML=BZ.map(b=>{const all=D.f.filter(f=>f.b===b),d=all.filter(f=>s[f.n]).length;
@@ -440,7 +506,7 @@ function renderList(){
     const items=D.f.filter(f=>f.b===b&&(!q||f.n.toLowerCase().includes(q))&&(filter==='all'||(filter==='done')===!!s[f.n]));
     if(!items.length)return'';
     return `<div class="grp"><h3>${b}</h3>`+items.map(f=>{const v=s[f.n];
-      const sub=v?[v.a,v.t,fmtD(v.d)].filter(Boolean).join(' · '):(f.d?'':'Insel, nicht auf der Karte');
+      const sub=v?[v.a,(v.w||[]).filter(id=>members[id]).length?'mit '+(v.w||[]).filter(id=>members[id]).map(nameOf).join(', '):'',v.t,fmtD(v.d)].filter(Boolean).join(' · '):(f.d?'':'Insel, nicht auf der Karte');
       return `<button class="it${v?' done':''}" data-n="${esc(f.n)}"><span class="ck">${v?'✓':''}</span><span><span class="nm">${esc(f.n)}</span>${sub?`<span class="nt">${esc(sub)}</span>`:''}</span></button>`}).join('')+'</div>';
   }).join('');
   $('#list').innerHTML=html||'<p class="empty">Nichts gefunden.</p>';
@@ -524,7 +590,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
-      snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k];if(n&&s[k])o[n]={a:String(s[k].a||''),t:String(s[k].t||''),d:String(s[k].d||'')}}p[d.id]=o});
+      snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k];if(n&&s[k])o[n]={a:String(s[k].a||''),t:String(s[k].t||''),d:String(s[k].d||''),w:Array.isArray(s[k].w)?s[k].w.filter(x=>typeof x==='string').slice(0,20):[],ts:typeof s[k].ts==='number'?s[k].ts:0}}p[d.id]=o});
       progress=p;renderAll();
       setStore(snap.metadata.hasPendingWrites?'Wird abgeglichen …':snap.metadata.fromCache?'Offline – wird abgeglichen, sobald Netz da ist':'Abgeglichen auf allen Geräten');
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
