@@ -122,6 +122,8 @@ h1{font-size:clamp(34px,7vw,52px)}
 .first b{color:var(--ink)}
 .first:empty{display:none}
 .chips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+select.inp{appearance:auto}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:10px}
 </style>
 <div id="sheet" role="dialog" aria-labelledby="sname">
@@ -131,9 +133,12 @@ h1{font-size:clamp(34px,7vw,52px)}
     <div id="sdet">
       <div class="lbl">Was wurde gemacht?</div>
       <div class="chips" id="chips"></div>
-      <div class="row2">
-        <div><div class="lbl">Notiz</div><input class="inp" id="snote" placeholder="z. B. Döner am Bahnhof" maxlength="140"></div>
-        <div><div class="lbl">Datum</div><input class="inp" id="sdate" type="date"></div>
+      <div class="lbl">Notiz</div><input class="inp" id="snote" placeholder="z. B. Döner am Bahnhof" maxlength="140">
+      <div class="lbl">Datum</div>
+      <div class="drow">
+        <select class="inp" id="sdmode" aria-label="Art des Datums"><option value="day">Genauer Tag</option><option value="year">Nur Jahr</option><option value="none">Kein Datum</option></select>
+        <input class="inp" id="sdate" type="date" aria-label="Datum">
+        <input class="inp" id="syear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="Jahr" aria-label="Jahr">
       </div>
       <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
     </div>
@@ -290,7 +295,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^A-Za-z0-9]+/g,'_').toLowerCase();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmtD=s=>{if(!s)return'';const[y,m,d]=String(s).split('-');return d+'.'+m+'.'+y};
+const fmtD=s=>{if(!s)return'';s=String(s);if(/^\d{4}$/.test(s))return s;const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
 const ACTS=['Essen','Eis','Kaffee','Sport','Fußballspiel','Spaziergang','Kultur','Party','Sonstiges'];
 const BZ=['Hamburg-Mitte','Altona','Eimsbüttel','Hamburg-Nord','Wandsbek','Bergedorf','Harburg'];
 const COLORS=['#d6001c','#0057b8','#008a5e','#e07b00','#7b3fbf','#00838f','#c2185b','#5d6d00','#6d4c41','#37474f'];
@@ -381,9 +386,12 @@ function renderSheet(){
   tog.textContent=v?'✓ Abgehakt'+(v.d?' am '+fmtD(v.d):''):(own?'Abhaken':'Noch offen');
   $('#sdet').style.opacity=v?1:.55;$('#sdet').style.display=(!own&&!v)?'none':'';
   for(const b of $('#chips').children){b.classList.toggle('on',!!v&&v.a===b.dataset.a);b.disabled=!own}
-  $('#snote').disabled=$('#sdate').disabled=!own;
+  $('#snote').disabled=$('#sdate').disabled=$('#syear').disabled=$('#sdmode').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
-  if(document.activeElement!==$('#sdate'))$('#sdate').value=v?v.d||'':'';
+  const dd=v?String(v.d||''):'',mode=!v?'day':!dd?'none':/^\d{4}$/.test(dd)?'year':'day';
+  $('#sdmode').value=mode;$('#sdate').style.display=mode==='day'?'':'none';$('#syear').style.display=mode==='year'?'':'none';
+  if(document.activeElement!==$('#sdate'))$('#sdate').value=mode==='day'?dd:'';
+  if(document.activeElement!==$('#syear'))$('#syear').value=mode==='year'?dd:'';
   const others=Object.keys(members).filter(id=>id!==viewing);
   const ws=new Set(v&&v.w||[]);
   const shown=own?others:others.filter(id=>ws.has(id));
@@ -411,6 +419,9 @@ $('#tog').onclick=()=>{const n=sel,s=st();if(s[n]){const old=s[n];setV(n,null);t
 $('#chips').onclick=e=>{const a=e.target.dataset.a;if(!a||!mine())return;const v={...(st()[sel]||{t:'',d:today(),w:[],ts:Date.now()})};v.a=v.a===a?'':a;setV(sel,v)};
 $('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v={...(st()[sel]||{a:'',t:'',d:today(),ts:Date.now()})};const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);v.w=[...w];setV(sel,v)};
 let nt;$('#snote').oninput=e=>{const n=sel,t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>{const v={...(st()[n]||{a:'',d:today(),w:[],ts:Date.now()})};v.t=t;setV(n,v)},500)};
+$('#sdmode').onchange=e=>{if(!mine())return;const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};const m=e.target.value,cur=String(v.d||'');
+  v.d=m==='none'?'':m==='year'?(cur?cur.slice(0,4):String(new Date().getFullYear())):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today());setV(sel,v)};
+$('#syear').onchange=e=>{if(!mine())return;const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};v.d=String(y);setV(sel,v)};
 $('#sdate').onchange=e=>{const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};v.d=e.target.value;setV(sel,v)};
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#toast').classList.add('show');$('#tundo').style.display=undo?'':'none';$('#tundo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('show')};clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 
@@ -486,7 +497,7 @@ function ago(v){
 }
 function renderFeed(){
   const items=[];
-  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid]){const v=progress[uid][n];items.push({uid,n,v,key:(v.ts||0)||Date.parse((v.d||'1970-01-01')+'T12:00:00')})}}
+  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid]){const v=progress[uid][n];items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
   items.sort((a,b)=>b.key-a.key);
   $('#feed').innerHTML=items.slice(0,15).map(x=>{
     const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
