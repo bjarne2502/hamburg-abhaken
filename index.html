@@ -88,6 +88,12 @@ h1{font-size:clamp(34px,7vw,52px)}
 @media (hover:hover){#map path:hover{fill:var(--openh)}#map path.done:hover{fill:var(--done);opacity:.85}}
 #map text{font-family:Inter,sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--open);stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 #map text.done{fill:#fff;stroke:var(--done)}
+.mapbox.fs{position:fixed;inset:0;z-index:45;border:0;background:var(--card)}
+.mapbox.fs #map{height:100dvh;height:100vh;height:100dvh}
+.mapbox.fs .ctl{top:max(12px,env(safe-area-inset-top))}
+.mapbox.fs .loc{bottom:max(12px,env(safe-area-inset-bottom))}
+body.nofl{overflow:hidden}
+.ctl button{display:grid;place-items:center}
 .ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
 .ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1;box-shadow:0 1px 3px #0002}
 .loc{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:0;background:var(--ink);color:#fff;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0003;display:flex;align-items:center;gap:8px}
@@ -98,13 +104,13 @@ h1{font-size:clamp(34px,7vw,52px)}
 </style>
 <section class="mapbox">
   <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
-  <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button></div>
+  <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button><button id="zfs" aria-label="Vollbild" title="Vollbild"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button></div>
   <div class="hint" id="hint">Stadtteil antippen · ziehen &amp; zoomen</div>
   <button class="loc" id="locate">Wo bin ich?</button>
 </section>
 
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:78vh;overflow:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:78vh;overflow:auto}
 #sheet.open{transform:none}
 #sheet .in{max-width:640px;margin:0 auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .shead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -245,7 +251,7 @@ section.acc{padding:24px 0 40px}
 .acc .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .msg{font-size:14px;margin-top:10px;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;padding:0 0 40px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:30;transition:transform .2s;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:60;transition:transform .2s;max-width:calc(100% - 32px)}
 #toast.show{transform:translate(-50%,0)}
 #toast button{border:0;background:none;color:var(--bg);font-weight:600;text-decoration:underline;min-height:40px;padding:0 6px}
 </style>
@@ -274,7 +280,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 <div id="toast"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
 
 <style>
-#gate{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none}
+#gate{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;display:none}
 #gate.show{display:block}
 #gate .card{max-width:420px;margin:0 auto;padding:max(40px,env(safe-area-inset-top)) 20px 40px}
 #gate h1{margin-bottom:6px}
@@ -413,6 +419,10 @@ svg.addEventListener('pointerup',e=>{if(!ptrs.has(e.pointerId))return;ptrs.delet
 svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch0=null});
 svg.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(e.deltaY*.0015),cx,cy)},{passive:false});
 const ctr=()=>[vb.x+vb.w/2,vb.y+vb.h/2];
+const mbox=$('.mapbox'),fsBtn=$('#zfs'),fsIcon=fsBtn.innerHTML;
+function setFs(on){mbox.classList.toggle('fs',on);document.body.classList.toggle('nofl',on);fsBtn.innerHTML=on?'<span style="font-size:20px">✕</span>':fsIcon;fsBtn.setAttribute('aria-label',on?'Vollbild beenden':'Vollbild')}
+fsBtn.onclick=()=>setFs(!mbox.classList.contains('fs'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mbox.classList.contains('fs')&&!sel)setFs(false)});
 $('#zin').onclick=()=>zoomAt(.6,...ctr());$('#zout').onclick=()=>zoomAt(1/.6,...ctr());$('#zfit').onclick=fit;
 new ResizeObserver(()=>{if(!full)return;const c=ctr(),k=vb.w/full.w;fit();if(k<.99){const w=full.w*k,h=full.h*k;vb={x:c[0]-w/2,y:c[1]-h/2,w,h};applyVb()}}).observe(svg);
 fit();
