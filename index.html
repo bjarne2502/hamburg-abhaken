@@ -215,6 +215,8 @@ h2.t{font-size:32px;margin-bottom:14px}
 </style>
 <style>
 body.vgl .abonly,body:not(.vgl) .vgonly{display:none!important}
+body.vgl #tog,body.vgl #vlist,body.vgl #sdet,body.vgl #vact,body.vgl #sfirst{display:none!important}
+body.vgl .prof{border-top:0;margin-top:6px}
 .modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:12px;overflow:hidden;margin-top:12px;max-width:420px}
 .modes button{min-height:44px;border:0;background:var(--bg);font-weight:600;font-size:16px}
 .modes button.on{background:var(--ink);color:#fff}
@@ -553,7 +555,7 @@ const vs=(uid,n)=>(progress[uid]&&progress[uid][n])||[];
 const latest=a=>a[a.length-1];
 let selV=null;
 function curV(){const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
-function openSheet(n){sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
+function openSheet(n){sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.scrollTop=0;sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
 function closeSheet(){sel=null;sheet.classList.remove('open');renderMap()}
 $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
@@ -942,6 +944,8 @@ const MET=[];
     g('Bürgerschaftswahl 2025','wb','Wahlbeteiligung',' %',1,(p,w)=>w?w.wb:null,{w:true});
     W.parties.forEach((pt,i)=>g('Bürgerschaftswahl 2025','p'+i,pt,' %',1,(p,w)=>w?w.p[i]:null,{w:true,col:PCOL[pt]||'#0b4f6c'}));}
 })();
+const MCOL={e:'#4a2d7a',dens:'#8e244d',ch:'#2f6b2f',u18:'#c05a00',a65:'#6b4a2f',aus:'#00766c',mig:'#7a3e9d',hg:'#7a5c00',ep:'#3d5a80',wfl:'#9a3412',inc:'#1e6b45',al:'#b3261e',pkw:'#4b4f58',evk:'#5f7d0e',arzk:'#c2185b',wb:'#37474f'};
+MET.forEach(m=>{if(MCOL[m.k])m.col=MCOL[m.k]});
 const metBy=k=>MET.find(m=>m.k===k)||MET[0];
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
