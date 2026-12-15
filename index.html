@@ -239,6 +239,24 @@ section.ls{padding:24px 0 24px}
   <button class="btn2" id="chMore" hidden>Alle Besuche anzeigen</button>
 </div></section>
 
+<style>
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.ac{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.ac .ic{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 "Barlow Condensed",Inter,sans-serif;background:var(--open);color:var(--mute)}
+.ac b{font-weight:600;font-size:15px;line-height:1.25}
+.ac small{color:var(--mute);font-size:13px;line-height:1.3}
+.ac .bar{grid-column:2;margin:4px 0 0;height:5px}
+.ac.ok{background:var(--bg);border-color:var(--done)}
+.ac.ok .ic{background:var(--done);color:#fff}
+.achsum{color:var(--mute);margin:-6px 0 14px;font-size:15px}
+</style>
+<section class="blk"><div class="wrap">
+  <h2 class="t" id="achT">Erfolge</h2>
+  <p class="achsum" id="achSum"></p>
+  <div class="ach" id="ach"></div>
+  <button class="btn2" id="achMore" style="margin-top:12px" hidden></button>
+</div></section>
+
 <section class="ls"><div class="wrap">
   <h2 class="t">Alle Stadtteile</h2>
   <div class="tools">
@@ -570,7 +588,7 @@ function renderRank(){
   let pos=0,last=-1;
   const fc={};for(const f of D.f){const fv=firstOf(f.n);if(fv)fc[fv.uid]=(fc[fv.uid]||0)+1}
   $('#rank').innerHTML=ids.map((id,i)=>{const c=count(id);if(c!==last){pos=i+1;last=c}const col=okColor(members[id].color);
-    return `<button class="rkr${id===viewing?' on':''}" data-u="${esc(id)}"><span class="pos">${pos}</span><b>${esc(members[id].name)}${id===me?' (du)':''}</b><span>${c}</span><div class="bar"><i style="width:${c/104*100}%;background:${col}"></i></div>${fc[id]?`<small>${fc[id]} ${fc[id]===1?'Erstbesuch':'Erstbesuche'}</small>`:''}</button>`}).join('')||'<p class="empty">Noch niemand dabei.</p>';
+    return `<button class="rkr${id===viewing?' on':''}" data-u="${esc(id)}"><span class="pos">${pos}</span><b>${esc(members[id].name)}${id===me?' (du)':''}</b><span>${c}</span><div class="bar"><i style="width:${c/104*100}%;background:${col}"></i></div><small>${[fc[id]?fc[id]+' '+(fc[id]===1?'Erstbesuch':'Erstbesuche'):'',(()=>{const k=achievements(id).filter(a=>a.ok).length;return k?k+' '+(k===1?'Erfolg':'Erfolge'):''})()].filter(Boolean).join(' · ')}</small></button>`}).join('')||'<p class="empty">Noch niemand dabei.</p>';
   renderFeed();
 }
 const ymd=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
@@ -699,7 +717,62 @@ $('#shareBtn').onclick=async()=>{
 };
 $('#chMore').onclick=()=>{chAll=!chAll;renderChron()};
 $('#chron').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;openSheet(b.dataset.n);selV=b.dataset.v;renderSheet();if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
-function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);renderMap();renderTop();renderRank();renderStats();renderChron();renderList();renderSheet()}
+const SETS={
+  'Elbinseln':['Wilhelmsburg','Veddel','Kleiner Grasbrook','Steinwerder','Waltershof','Finkenwerder'],
+  'Elbvororte':['Othmarschen','Groß Flottbek','Nienstedten','Blankenese','Iserbrook','Sülldorf','Rissen'],
+  'Vierlande':['Altengamme','Curslack','Kirchwerder','Neuengamme'],
+  'Marschlande':['Ochsenwerder','Reitbrook','Spadenland','Tatenberg'],
+  'Innenstadt':['Hamburg-Altstadt','Neustadt','HafenCity','St. Georg','St. Pauli'],
+  'Alsterrunde':['Rotherbaum','Harvestehude','Winterhude','Uhlenhorst','Hohenfelde','St. Georg']};
+const CULT=['Konzert','Museum/Ausstellung','Kino/Theater','Kultur'];
+function achievements(uid){
+  const P=progress[uid]||{},names=Object.keys(P),n=names.length,all=[];for(const k in P)for(const v of P[k])all.push({n:k,v});
+  const has=x=>!!P[x],cnt=l=>l.filter(has).length;
+  const catSt=cats=>new Set(all.filter(x=>cats.includes(x.v.a)).map(x=>x.n)).size;
+  let firsts=0;for(const k of names){const f=firstOf(k);if(f&&f.uid===uid)firsts++}
+  const withC=all.filter(x=>(x.v.w||[]).length).length;
+  const perYear={};for(const k of names){const y=String(P[k][0].d||'').slice(0,4);if(y)perYear[y]=(perYear[y]||0)+1}
+  const bestYear=Math.max(0,...Object.values(perYear));
+  const perDay={};for(const x of all){const d=String(x.v.d||'');if(/^\d{4}-\d\d-\d\d$/.test(d))(perDay[d]=perDay[d]||new Set()).add(x.n)}
+  const bestDay=Math.max(0,...Object.values(perDay).map(s=>s.size));
+  const maxVis=Math.max(0,...names.map(k=>P[k].length));
+  const A=[];
+  const add=(ic,t,d,cur,goal)=>A.push({ic,t,d,cur:Math.min(cur,goal),goal,ok:cur>=goal});
+  add('1','Erster Stadtteil','Den ersten Stadtteil abgehakt',n,1);
+  for(const g of [10,25,50,75])add(String(g),g+' Stadtteile',g+' Stadtteile abgehakt',n,g);
+  add('104','Ganz Hamburg','Alle 104 Stadtteile abgehakt',n,104);
+  const BZI={'Hamburg-Mitte':'HM','Altona':'AL','Eimsbüttel':'EI','Hamburg-Nord':'HN','Wandsbek':'WA','Bergedorf':'BE','Harburg':'HA'};
+  for(const b of BZ){const l=D.f.filter(f=>f.b===b).map(f=>f.n);add(BZI[b],b+' komplett','Alle Stadtteile im Bezirk '+b,cnt(l),l.length)}
+  const SETI={'Elbinseln':'EL','Elbvororte':'EV','Vierlande':'VI','Marschlande':'MA','Innenstadt':'IN','Alsterrunde':'AR'};
+  for(const k in SETS)add(SETI[k],k,SETS[k].join(', '),cnt(SETS[k]),SETS[k].length);
+  add('NW','Inselhüpfer','Neuwerk im Wattenmeer besucht',cnt(['Neuwerk']),1);
+  add('FB','Groundhopper','Fußballspiele in 5 verschiedenen Stadtteilen',catSt(['Fußballspiel']),5);
+  add('FB','Groundhopper Pro','Fußballspiele in 15 verschiedenen Stadtteilen',catSt(['Fußballspiel']),15);
+  add('EIS','Eis-Tour','Eis in 5 verschiedenen Stadtteilen',catSt(['Eis']),5);
+  add('BAR','Kneipentour','Kneipe oder Bar in 10 verschiedenen Stadtteilen',catSt(['Kneipe/Bar']),10);
+  add('KU','Kulturfreund','Konzert, Museum, Kino oder Kultur in 5 Stadtteilen',catSt(CULT),5);
+  add('SP','Aktiv','Sport, Laufen oder Radtour in 10 Stadtteilen',catSt(['Sport','Laufen','Radtour']),10);
+  add('MIT','Gemeinsam unterwegs','10 Besuche zusammen mit anderen',withC,10);
+  add('P','Pionier','5 Erstbesuche in der Gruppe',firsts,5);
+  add('E','Entdecker','20 Erstbesuche in der Gruppe',firsts,20);
+  add('25','Hamburg-Jahr','25 neue Stadtteile in einem Kalenderjahr',bestYear,25);
+  add('3','Tagestour','3 Stadtteile am selben Tag',bestDay,3);
+  add('5','Marathon-Tag','5 Stadtteile am selben Tag',bestDay,5);
+  add('10×','Stammgast','10 Besuche im selben Stadtteil',maxVis,10);
+  return A;
+}
+let achAll=false;
+function renderAch(){
+  if(!viewing){$('#ach').innerHTML='';$('#achSum').textContent='';return}
+  const A=achievements(viewing),ok=A.filter(a=>a.ok).length;
+  $('#achT').textContent=mine()?'Deine Erfolge':'Erfolge von '+nameOf(viewing);
+  $('#achSum').textContent=ok+' von '+A.length+' erreicht';
+  const sorted=[...A.filter(a=>a.ok),...A.filter(a=>!a.ok).sort((a,b)=>b.cur/b.goal-a.cur/a.goal)];
+  const show=achAll?sorted:sorted.slice(0,ok+6);const mb=$('#achMore');mb.hidden=sorted.length<=ok+6;mb.textContent=achAll?'Weniger anzeigen':'Alle '+A.length+' Erfolge anzeigen';
+  $('#ach').innerHTML=show.map(a=>`<div class="ac${a.ok?' ok':''}"><span class="ic">${a.ok?'✓':esc(a.ic)}</span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.ok?'':' · '+a.cur+'/'+a.goal}</small>${a.ok?'':`<div class="bar"><i style="width:${a.cur/a.goal*100}%"></i></div>`}</div>`).join('');
+}
+$('#achMore').onclick=()=>{achAll=!achAll;renderAch()};
+function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
