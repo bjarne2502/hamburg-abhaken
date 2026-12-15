@@ -114,7 +114,7 @@ body.nofl{overflow:hidden}
 .hint{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 190px);font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
 </style>
 <section class="mapbox">
-  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
+  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g><g id="pins"></g></svg>
   <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button><button id="zfs" aria-label="Vollbild" title="Vollbild"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button></div>
   <div class="hint" id="hint">Stadtteil antippen · ziehen &amp; zoomen</div>
   <div class="animov" id="animOv" hidden><div><b id="animD"></b><span id="animN"></span></div><button id="animStop">Stopp</button></div>
@@ -164,6 +164,12 @@ body.nofl{overflow:hidden}
 .first{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
 .first b{color:var(--ink)}
 .first:empty{display:none}
+.hml{margin-top:10px;color:var(--ink)}
+.hmb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hmb button{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);font-size:14px;color:var(--ink)}
+.hmb button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+#map #pins circle{fill:#fff;stroke:var(--ink);pointer-events:none}
+#map #pins text{font-family:Inter,sans-serif;font-weight:700;fill:var(--ink);stroke:none;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .whov{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .whov>span{flex-basis:100%;color:var(--mute)}
 .whov button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--ink)}
@@ -388,6 +394,12 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
       <div class="msg" id="pmsg"></div>
     </div>
     <div>
+      <h3>Wohnort und Lieblingsstadtteil</h3>
+      <p>Erscheinen als ⌂ und ★ auf deiner Karte und bei den Stadtteilen für alle in der Gruppe.</p>
+      <div class="drow"><label class="lbl" style="margin:0">⌂ Wohnort<select class="inp" id="pHome"></select></label><label class="lbl" style="margin:0">★ Lieblingsstadtteil<select class="inp" id="pFav"></select></label></div>
+      <div class="btns"><button class="btn" id="introBtn">Anleitung anzeigen</button></div>
+    </div>
+    <div>
       <h3>Backup</h3>
       <p>Deinen Stand als Datei sichern oder aus einer Datei übernehmen – auch aus der alten Offline-Version.</p>
       <div class="btns">
@@ -399,6 +411,25 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
   </div>
 </div></section>
 <footer><div class="wrap">Geodaten: Freie und Hansestadt Hamburg (ALKIS-Verwaltungsgrenzen, Gewässerflächen) · Neuwerk liegt als Insel vor Cuxhaven und fehlt deshalb auf der Karte, ist aber in der Liste.</div></footer>
+
+<style>
+#intro{position:fixed;inset:0;z-index:90;background:#10171ccc;display:none;align-items:center;justify-content:center;padding:16px}
+#intro.show{display:flex}
+#intro .card{background:var(--bg);border-radius:18px;max-width:460px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px #0005;max-height:calc(100dvh - 32px);overflow:auto}
+#intro .step{font-size:13px;color:var(--mute);font-weight:600}
+#intro h2{font-size:32px;margin:4px 0 10px}
+#intro p,#intro li{font-size:15.5px;line-height:1.5}
+#intro ul{padding-left:20px;margin:8px 0}
+#intro .dots{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}
+#intro .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+#intro .dots i.on{background:var(--red)}
+#intro .nav{display:flex;gap:10px;justify-content:space-between;align-items:center}
+</style>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introT"><div class="card">
+  <div class="step" id="introS"></div><h2 id="introT"></h2><div id="introB"></div>
+  <div class="dots" id="introD"></div>
+  <div class="nav"><button class="lnk" id="introSkip">Überspringen</button><div style="display:flex;gap:8px"><button class="btn" id="introBack">Zurück</button><button class="btn pri" id="introNext">Weiter</button></div></div>
+</div></div>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
 
 <style>
@@ -511,6 +542,9 @@ function applyVb(){
   {const pw=10*upp,pt=$('#both');pt.setAttribute('width',pw);pt.setAttribute('height',pw);$('#pA').setAttribute('width',pw/2);$('#pA').setAttribute('height',pw);$('#pB').setAttribute('x',pw/2);$('#pB').setAttribute('width',pw/2);$('#pB').setAttribute('height',pw)}
   $('#hvs2').style.display=(full&&vb.w<full.w/3)?'':'none';
   const mc=$('#me');if(mePt){mc.setAttribute('cx',mePt[0]);mc.setAttribute('cy',mePt[1]);mc.setAttribute('r',(7*upp).toFixed(2));mc.style.strokeWidth=(2.5*upp).toFixed(2)}else mc.setAttribute('r',0);
+  {const g=$('#pins'),u=members[viewing],pl=[];if(u){if(u.home&&byN[u.home]&&byN[u.home].d)pl.push([u.home,'⌂']);if(u.fav&&byN[u.fav]&&byN[u.fav].d)pl.push([u.fav,'★'])}
+    const same=pl.length===2&&pl[0][0]===pl[1][0];
+    g.innerHTML=pl.map(([n,s],i)=>{const c=byN[n].c,r=10*upp,x=c[0]+(same?(i?1:-1)*r*1.15:0),y=c[1]-20*upp;return `<circle cx="${x}" cy="${y}" r="${r}" stroke-width="${1.5*upp}"/><text x="${x}" y="${y+(s==='⌂'?-.5*upp:0)}" font-size="${(s==='⌂'?14:12)*upp}">${s}</text>`}).join('')}
   const rwW=Math.max(2.3,2*upp);$('#rw').style.strokeWidth=rwW.toFixed(2);
   const rc=$('#rwc');if(upp<0.25){rc.style.display='';rc.style.strokeWidth=(0.25).toFixed(2);rc.style.strokeDasharray='1.5 1.2'}else rc.style.display='none';
   const al=$('#airlab');if(al){al.style.display=zoomedOut?'none':'';al.setAttribute('font-size',(11*upp).toFixed(1));al.style.strokeWidth=(3*upp).toFixed(2)}
@@ -599,7 +633,11 @@ function renderSheet(){
   if(cmpOn()){const a=vs(me,sel),b=vs(viewing,sel);ft+=(ft?'<br>':'')+`Du: ${a.length?'✓ '+a.length+'×':'offen'} · ${esc(nameOf(viewing))}: ${b.length?'✓ '+b.length+'×':'offen'}`}
   const who=Object.keys(members).filter(uid=>vs(uid,sel).length).sort((a,b)=>vkey(vs(a,sel)[0])<vkey(vs(b,sel)[0])?-1:1);
   const wl=who.length?`<div class="whov"><span>Schon hier gewesen:</span>${who.map(uid=>{const a=vs(uid,sel),d=a[0].d;return `<button data-u="${esc(uid)}"><i style="background:${okColor(members[uid].color)}"></i>${esc(members[uid].name)}${uid===me?' (du)':''}<small>${a.length>1?a.length+'× · ':''}${d?(/^\d{4}$/.test(d)?d:fmtD(d)):'ohne Datum'}</small></button>`}).join('')}</div>`:(Object.keys(members).length?'<div class="whov"><span>Noch niemand aus der Gruppe war hier.</span></div>':'');
-  $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'');
+  const lst=k=>Object.keys(members).filter(u=>members[u][k]===sel).map(u=>esc(members[u].name)+(u===me?' (du)':''));
+  const hm=lst('home'),fvl=lst('fav');
+  const hl=[hm.length?'⌂ Wohnort von '+hm.join(', '):'',fvl.length?'★ Lieblingsstadtteil von '+fvl.join(', '):''].filter(Boolean).join('<br>');
+  const mb=me&&members[me]?`<div class="hmb"><button data-hm="home" class="${members[me].home===sel?'on':''}">⌂ Hier wohne ich</button><button data-hm="fav" class="${members[me].fav===sel?'on':''}">★ Mein Lieblingsstadtteil</button></div>`:'';
+  $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'')+(hl?`<div class="hml">${hl}</div>`:'')+mb;
   renderProf(sel);
 }
 const nf=(v,d=0)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -646,7 +684,7 @@ function renderProf(n){
 function firstOf(n){let best=null;for(const uid in progress){if(!members[uid])continue;const a=vs(uid,n);if(!a.length)continue;const v=a[0],key=vkey(v);if(!best||key<best.key)best={uid,d:v.d,key,id:v.id}}return best}
 
 /* ---------- Schreiben ---------- */
-let db=null,auth=null;
+let db=null,auth=null,saveMember=null;
 const cleanV=v=>({id:String(v.id||newId()),a:String(v.a||''),t:String(v.t||'').slice(0,140),d:String(v.d||''),w:(v.w||[]).filter(x=>typeof x==='string').slice(0,20),ts:typeof v.ts==='number'?v.ts:Date.now()});
 function saveVisits(n,arr){
   if(!mine()||!db)return;
@@ -1060,9 +1098,29 @@ $('#vgRk').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;openShe
 $('#vgSel').onchange=e=>{const s=e.target.closest('select');if(!s)return;dirSel[+s.dataset.i]=s.value||null;renderDir()};
 $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openSheet(g.dataset.go);focusOn(g.dataset.go);return}
   const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
-function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderVgl();renderSheet()}
+const INTRO=[
+ ['Willkommen!','<p>Das Ziel: in <b>allen 104 Hamburger Stadtteilen</b> einmal etwas gemacht haben – Döner, Eis, Spaziergang, Fußballspiel. Wie Länderpunkte, nur für Hamburg.</p><p>Ihr spielt als Gruppe: Jede Person hat ihre eigene Karte, und alle sehen den Fortschritt der anderen.</p>'],
+ ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
+ ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li></ul>'],
+ ['Stadtteile vergleichen','<p>Im Reiter <b>„Vergleichen“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
+ ['Zum Schluss','<ul><li>Lege bei einem Stadtteil <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest – oder unten unter „Dein Profil“.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
+let introI=0;
+function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
+  $('#introD').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#introBack').style.visibility=introI?'':'hidden';$('#introNext').textContent=introI===INTRO.length-1?'Los geht’s':'Weiter';$('#introSkip').style.visibility=introI===INTRO.length-1?'hidden':''}
+function openIntro(){if($('#intro').classList.contains('show'))return;introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
+function closeIntro(){$('#intro').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhIntro','1');if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({intro:true}).catch(()=>{})}}
+$('#introNext').onclick=()=>{if(introI<INTRO.length-1){introI++;renderIntro()}else closeIntro()};
+$('#introBack').onclick=()=>{if(introI){introI--;renderIntro()}};
+$('#introSkip').onclick=closeIntro;
+$('#introBtn').onclick=openIntro;
+function renderHomeSel(){const u=me&&members[me];if(!u)return;const names=D.f.map(f=>f.n).sort((a,b)=>a.localeCompare(b,'de'));
+  for(const[id,k]of[['#pHome','home'],['#pFav','fav']]){const el=$(id);if(document.activeElement===el)continue;el.innerHTML='<option value="">– nicht gesetzt –</option>'+names.map(n=>`<option${n===u[k]?' selected':''}>${esc(n)}</option>`).join('')}}
+$('#pHome').onchange=e=>{if(members[me]&&e.target.value!==(members[me].home||''))setHome('home',e.target.value||members[me].home)};
+$('#pFav').onchange=e=>{if(members[me]&&e.target.value!==(members[me].fav||''))setHome('fav',e.target.value||members[me].fav)};
+function renderAll(){renderHomeSel();$('#shareBtn').hidden=!(viewing&&members[viewing]);$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderVgl();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
-$('#sfirst').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
+function setHome(k,n){if(!me||!members[me])return;const v=members[me][k]===n?null:n;members[me][k]=v;renderAll();if(saveMember)saveMember({[k]:v}).catch(e=>toast('Speichern fehlgeschlagen ('+(e.code||e)+')'))}
+$('#sfirst').onclick=e=>{const h=e.target.closest('[data-hm]');if(h){setHome(h.dataset.hm,sel);return}const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#q').oninput=renderList;
@@ -1133,10 +1191,11 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     const t=setTimeout(()=>setStore('Server antwortet nicht – Änderungen werden später abgeglichen'),10000);
     unsubs.push(onSnapshot(collection(db,'members'),snap=>{
       clearTimeout(t);members={};
-      snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color)}});
+      snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color),home:byN[v.home]?v.home:null,fav:byN[v.fav]?v.fav:null,intro:!!v.intro}});
       if(!members[viewing])viewing=me;
       if(members[me]&&document.activeElement!==$('#pname')){$('#pname').value=members[me].name;swatches($('#pcol'),members[me].color)}
       renderAll();
+      if(members[me]&&!members[me].intro&&lsGet('hhIntro')!=='1')openIntro();
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
@@ -1146,6 +1205,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
   }
 
+  saveMember=patch=>setDoc(doc(db,'members',me),patch,{merge:true});
   $('#psave').onclick=()=>{
     const name=$('#pname').value.trim(),color=$('#pcol').dataset.v;
     if(!name){$('#pmsg').textContent='Bitte einen Namen eingeben.';return}
