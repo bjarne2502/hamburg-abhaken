@@ -199,6 +199,35 @@ section.ls{padding:24px 0 24px}
 .it .nt{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{color:var(--mute);padding:16px 0}
 </style>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin-bottom:22px}
+.kpi{background:var(--card);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font:700 34px/1 "Barlow Condensed",Inter,sans-serif;color:var(--done)}
+.kpi span{font-size:13px;color:var(--mute)}
+.stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px 32px;margin-bottom:26px}
+.stg h3,.chy{font:600 13px/1.4 Inter,sans-serif;color:var(--mute);margin:0 0 8px}
+.sr{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.sr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr .bar{margin:0;height:10px}
+.sr em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.chy{margin-top:16px;color:var(--ink);font-size:15px}
+.ch{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:2px 10px;width:100%;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px}
+.ch time{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.ch small{grid-column:2;color:var(--mute);font-size:13px}
+#chMore{margin-top:12px}
+</style>
+<section class="blk"><div class="wrap">
+  <h2 class="t" id="chT">Chronik</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="stg">
+    <div><h3>Neue Stadtteile pro Jahr</h3><div id="stYear"></div></div>
+    <div><h3>Häufigste Aktivitäten</h3><div id="stAct"></div></div>
+    <div><h3>Am häufigsten unterwegs mit</h3><div id="stWith"></div></div>
+  </div>
+  <div id="chron"></div>
+  <button class="btn2" id="chMore" hidden>Alle Besuche anzeigen</button>
+</div></section>
+
 <section class="ls"><div class="wrap">
   <h2 class="t">Alle Stadtteile</h2>
   <div class="tools">
@@ -576,7 +605,41 @@ function renderList(){
   }).join('');
   $('#list').innerHTML=html||'<p class="empty">Nichts gefunden.</p>';
 }
-function renderAll(){renderMap();renderTop();renderRank();renderStats();renderList();renderSheet()}
+let chAll=false;
+function bars(rows,max){return rows.length?rows.map(([l,n])=>`<div class="sr"><span>${esc(l)}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><em>${n}</em></div>`).join(''):'<p class="empty" style="padding:0">Noch nichts.</p>'}
+function renderChron(){
+  const uid=viewing,P=progress[uid]||{},all=[];
+  for(const n in P)for(const v of P[n])all.push({n,v});
+  $('#chT').textContent=!uid?'Chronik':mine()?'Deine Chronik':'Chronik von '+nameOf(uid);
+  let firsts=0;for(const n in P){const f=firstOf(n);if(f&&f.uid===uid)firsts++}
+  const years=new Set(all.map(x=>String(x.v.d||'').slice(0,4)).filter(Boolean));
+  $('#kpis').innerHTML=[[Object.keys(P).length,'Stadtteile'],[all.length,'Besuche'],[firsts,'Erstbesuche'],[years.size,years.size===1?'Jahr aktiv':'Jahre aktiv']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
+  // neue Stadtteile pro Jahr (nach erstem Besuch)
+  const py={};for(const n in P){const y=String(P[n][0].d||'').slice(0,4)||'ohne Datum';py[y]=(py[y]||0)+1}
+  const yr=Object.entries(py).sort((a,b)=>a[0]==='ohne Datum'?1:b[0]==='ohne Datum'?-1:b[0].localeCompare(a[0]));
+  $('#stYear').innerHTML=bars(yr,Math.max(1,...yr.map(x=>x[1])));
+  const pa={};for(const x of all){const a=x.v.a?actL(x.v.a):'ohne Kategorie';pa[a]=(pa[a]||0)+1}
+  const ar=Object.entries(pa).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $('#stAct').innerHTML=bars(ar,Math.max(1,...ar.map(x=>x[1])));
+  const pw={};for(const x of all)for(const id of x.v.w||[])if(members[id])pw[nameOf(id)]=(pw[nameOf(id)]||0)+1;
+  const wr=Object.entries(pw).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $('#stWith').innerHTML=bars(wr,Math.max(1,...wr.map(x=>x[1])));
+  all.sort((a,b)=>vkey(b.v)<vkey(a.v)?-1:1);
+  // Besuche ohne Datum ans Ende
+  const dated=all.filter(x=>x.v.d),undated=all.filter(x=>!x.v.d),list=[...dated,...undated];
+  const show=chAll?list:list.slice(0,25);
+  let lastY=null,html='';
+  for(const x of show){const y=x.v.d?String(x.v.d).slice(0,4):'Ohne Datum';if(y!==lastY){html+=`<div class="chy">${esc(y)}</div>`;lastY=y}
+    const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
+    const det=[actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t].filter(Boolean).join(' · ');
+    const dt=!x.v.d?'–':/^\d{4}$/.test(x.v.d)?'':fmtD(x.v.d).slice(0,6);
+    html+=`<button class="ch" data-n="${esc(x.n)}" data-v="${esc(x.v.id)}"><time>${esc(dt)}</time><span>${esc(x.n)}</span>${det?`<small>${esc(det)}</small>`:''}</button>`}
+  $('#chron').innerHTML=html||'<p class="empty">Noch keine Besuche.</p>';
+  const mb=$('#chMore');mb.hidden=list.length<=25;mb.textContent=chAll?'Weniger anzeigen':'Alle '+list.length+' Besuche anzeigen';
+}
+$('#chMore').onclick=()=>{chAll=!chAll;renderChron()};
+$('#chron').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;openSheet(b.dataset.n);selV=b.dataset.v;renderSheet();if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
+function renderAll(){renderMap();renderTop();renderRank();renderStats();renderChron();renderList();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
