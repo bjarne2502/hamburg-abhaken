@@ -61,7 +61,7 @@ h1{font-size:clamp(34px,7vw,52px)}
     </div>
     <div class="score"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
   </div>
-  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div><div class="cmprow"><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
+  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div><div class="cmprow"><button class="cmpb" id="shareBtn" hidden>Bild teilen</button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
 </header>
 
 <style>
@@ -637,9 +637,54 @@ function renderChron(){
   $('#chron').innerHTML=html||'<p class="empty">Noch keine Besuche.</p>';
   const mb=$('#chMore');mb.hidden=list.length<=25;mb.textContent=chAll?'Weniger anzeigen':'Alle '+list.length+' Besuche anzeigen';
 }
+async function makeImage(){
+  try{await document.fonts.ready}catch(e){}
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const col=okColor(members[viewing].color),s=progress[viewing]||{},n=Object.keys(s).length;
+  const HEAD='"Barlow Condensed", Inter, sans-serif',BODY='Inter, system-ui, sans-serif';
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
+  g.fillStyle=col;g.fillRect(0,0,W,14);
+  g.fillStyle='#10171c';g.font='700 70px '+HEAD;g.textBaseline='alphabetic';g.fillText('Hamburg abhaken',60,118);
+  g.font='500 32px '+BODY;g.fillStyle='#5b6870';g.fillText(nameOf(viewing)+' · Stand '+fmtD(today()),60,166);
+  g.textAlign='right';g.fillStyle=col;g.font='700 150px '+HEAD;g.fillText(String(n),W-60,150);
+  g.font='500 30px '+BODY;g.fillStyle='#5b6870';g.fillText('von 104 Stadtteilen',W-60,190);g.textAlign='left';
+  // Karte
+  const mx=40,my=225,mw=1000,mh=860,k=Math.min(mw/D.w,mh/D.h),ox=mx+(mw-D.w*k)/2,oy=my+(mh-D.h*k)/2;
+  g.save();g.translate(ox,oy);g.scale(k,k);
+  for(const f of D.f){if(!f.d)continue;g.fillStyle=s[f.n]?col:'#e7ecef';g.fill(new Path2D(f.d))}
+  g.fillStyle='#b9d6ec';g.fill(new Path2D(D.water||''));
+  g.lineJoin='round';
+  g.strokeStyle='#ffffff';g.lineWidth=1.6/k;for(const f of D.f){if(f.d)g.stroke(new Path2D(f.d))}
+  g.strokeStyle='#6f7c85';g.lineWidth=3/k;g.stroke(new Path2D(D.bz||''));
+  g.restore();
+  // Bezirke
+  const by=1110,colW=(W-120-40)/2;
+  g.font='600 26px '+BODY;
+  BZ.forEach((b,i)=>{const all=D.f.filter(f=>f.b===b),d=all.filter(f=>s[f.n]).length,x=60+(i%2)*(colW+40),y=by+Math.floor(i/2)*52;
+    g.fillStyle='#10171c';g.textAlign='left';g.fillText(b,x,y);g.textAlign='right';g.fillStyle='#5b6870';g.fillText(d+'/'+all.length,x+colW,y);
+    g.fillStyle='#e7ecef';g.fillRect(x,y+10,colW,10);g.fillStyle=col;g.fillRect(x,y+10,colW*d/all.length,10)});
+  g.textAlign='left';
+  return {c,n};
+}
+$('#shareBtn').onclick=async()=>{
+  const b=$('#shareBtn');if(!viewing||!members[viewing])return;b.disabled=true;b.textContent='Bild wird erstellt …';
+  try{
+    const {c,n}=await makeImage();
+    const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+    const fname='hamburg-abhaken-'+slug(nameOf(viewing))+'-'+today()+'.png';
+    const file=new File([blob],fname,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'Hamburg abhaken',text:nameOf(viewing)+': '+n+' von 104 Hamburger Stadtteilen'})}catch(e){}
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+      toast('Bild heruntergeladen');
+    }
+  }catch(e){toast('Bild konnte nicht erstellt werden')}
+  b.disabled=false;b.textContent='Bild teilen';
+};
 $('#chMore').onclick=()=>{chAll=!chAll;renderChron()};
 $('#chron').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;openSheet(b.dataset.n);selV=b.dataset.v;renderSheet();if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
-function renderAll(){renderMap();renderTop();renderRank();renderStats();renderChron();renderList();renderSheet()}
+function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);renderMap();renderTop();renderRank();renderStats();renderChron();renderList();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
