@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hamburg abhaken">
+<script>try{const t=localStorage.getItem('hhTheme')||'light',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon-64.png">
@@ -16,7 +17,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#ffffff;--ink:#10171c;--mute:#5b6870;--line:#e3e8eb;--open:#eef2f5;--openh:#dde5ea;--red:#d6001c;--redsoft:#fde6e9;--card:#fafbfc;--bz:#7d8a93;--done:#d6001c}
+:root{color-scheme:light;--bg:#ffffff;--ink:#10171c;--mute:#5b6870;--line:#e3e8eb;--open:#eef2f5;--openh:#dde5ea;--red:#d6001c;--redsoft:#fde6e9;--card:#fafbfc;--bz:#7d8a93;--done:#d6001c;--onink:#fff;--road:#fff;--water:#b9d6ec;--stb:#a3aeb6;--air:#e2e7eb;--airs:#cdd4d9;--bab:#f7e4ab;--babc:#d6bd78;--rw:#b3bdc4;--bzt:#9aa4ab;--mapbg:#fafbfc}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12171b;--ink:#e6ebee;--mute:#98a4ac;--line:#2b343b;--open:#222b31;--openh:#2c373f;--redsoft:#3b1a20;--card:#181f24;--bz:#7f8b93;--onink:#12171b;--road:#36414a;--water:#1d3a52;--stb:#46525b;--air:#2a3339;--airs:#36414a;--bab:#6e6136;--babc:#4f4626;--rw:#56626b;--bzt:#6f7b83;--mapbg:#161d22}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -51,7 +53,7 @@ h1{font-size:clamp(34px,7vw,52px)}
 .cmprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px}
 .cmpb{min-height:40px;padding:0 14px 0 12px;border-radius:8px;border:0;background:var(--open);font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .cmpb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.cmpb.on{background:var(--ink);color:#fff}
+.cmpb.on{background:var(--ink);color:var(--onink)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
@@ -72,25 +74,25 @@ h1{font-size:clamp(34px,7vw,52px)}
 </header>
 
 <style>
-.mapbox{position:relative;background:var(--card);border-block:1px solid var(--line)}
+.mapbox{position:relative;background:var(--mapbg);border-block:1px solid var(--line)}
 #map{display:block;width:100%;height:min(64vh,680px);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #map path{fill:var(--open);stroke:none;stroke-width:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .2s}
 #map path.done{fill:var(--done)}
 #map path.mine{fill:var(--mine)}
 #map path.both{fill:url(#both)}
 #map #selp{fill:none;stroke:var(--ink);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
-#map #hvs2{fill:none;stroke:#fff;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-#map #hvs{fill:none;stroke:#fff;stroke-width:2.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#map #hvs2{fill:none;stroke:var(--road);stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#map #hvs{fill:none;stroke:var(--road);stroke-width:2.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 #map.far #hvs,#map.far #hvs2,#map.far #bab,#map.far #babc{display:none}
-#map #stb{fill:none;stroke:#a3aeb6;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
-#map #babc{fill:none;stroke:#d6bd78;stroke-width:4.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-#map #airArea{fill:#e2e7eb;stroke:#cdd4d9;stroke-width:.8;vector-effect:non-scaling-stroke;pointer-events:none}
-#map #bab{fill:none;stroke:#f7e4ab;stroke-width:2.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-#map #rw{fill:none;stroke:#b3bdc4;stroke-linecap:butt;pointer-events:none;vector-effect:none}
-#map #rwc{fill:none;stroke:#fff;stroke-linecap:butt;pointer-events:none;vector-effect:none}
-#map #airlab{font-family:Inter,sans-serif;font-weight:500;fill:#6b7880;stroke:#e2e7eb;paint-order:stroke;stroke-linejoin:round;text-anchor:end;pointer-events:none}
-#map #water{fill:#b9d6ec;stroke:none;pointer-events:none}
-#map #bzlab text{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;fill:#9aa4ab;stroke:#eef2f5;paint-order:stroke;stroke-linejoin:round}
+#map #stb{fill:none;stroke:var(--stb);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#map #babc{fill:none;stroke:var(--babc);stroke-width:4.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#map #airArea{fill:var(--air);stroke:var(--airs);stroke-width:.8;vector-effect:non-scaling-stroke;pointer-events:none}
+#map #bab{fill:none;stroke:var(--bab);stroke-width:2.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#map #rw{fill:none;stroke:var(--rw);stroke-linecap:butt;pointer-events:none;vector-effect:none}
+#map #rwc{fill:none;stroke:var(--road);stroke-linecap:butt;pointer-events:none;vector-effect:none}
+#map #airlab{font-family:Inter,sans-serif;font-weight:500;fill:var(--mute);stroke:var(--air);paint-order:stroke;stroke-linejoin:round;text-anchor:end;pointer-events:none}
+#map #water{fill:var(--water);stroke:none;pointer-events:none}
+#map #bzlab text{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;fill:var(--bzt);stroke:var(--open);paint-order:stroke;stroke-linejoin:round}
 #map #bzl-path{fill:none;stroke:var(--bz);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
 @media (hover:hover){#map path:hover{fill:var(--openh)}#map path.done:hover{fill:var(--done);opacity:.85}}
 #map text{font-family:Inter,sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--open);stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
@@ -108,7 +110,7 @@ body.nofl{overflow:hidden}
 .ctl button{display:grid;place-items:center}
 .ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
 .ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1;box-shadow:0 1px 3px #0002}
-.loc{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:0;background:var(--ink);color:#fff;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0003;display:flex;align-items:center;gap:8px}
+.loc{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:0;background:var(--ink);color:var(--onink);font-weight:600;font-size:15px;box-shadow:0 2px 8px #0003;display:flex;align-items:center;gap:8px}
 .loc::before{content:"";width:10px;height:10px;border-radius:50%;background:#4a9cff;box-shadow:0 0 0 3px #4a9cff55}
 .loc:disabled{opacity:.75}
 #map #me{fill:#1a73e8;stroke:#fff;pointer-events:none}
@@ -158,7 +160,7 @@ body.nofl{overflow:hidden}
 .wb .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
 .wb b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .bdg{display:inline-block;font-style:normal;font-size:11.5px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:9px;margin-left:6px;vertical-align:1px;white-space:nowrap}
-.bdg.hi{background:var(--ink);color:#fff}
+.bdg.hi{background:var(--ink);color:var(--onink)}
 .bdg.lo{background:var(--bg);color:var(--ink);border:1px solid var(--ink)}
 .wb .bdg{margin-left:4px;padding:0 4px}
 .prq{font-size:12.5px;color:var(--mute);margin-top:8px}
@@ -168,8 +170,8 @@ body.nofl{overflow:hidden}
 .hml{margin-top:10px;color:var(--ink)}
 .hmb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .hmb button{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);font-size:14px;color:var(--ink)}
-.hmb button.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
-#map #pins circle{fill:#fff;stroke:var(--ink);pointer-events:none}
+.hmb button.on{background:var(--ink);border-color:var(--ink);color:var(--onink);font-weight:600}
+#map #pins circle{fill:var(--bg);stroke:var(--ink);pointer-events:none}
 #map #pins text{font-family:Inter,sans-serif;font-weight:700;fill:var(--ink);stroke:none;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .whov{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .whov>span{flex-basis:100%;color:var(--mute)}
@@ -236,7 +238,7 @@ body.vgl #tog,body.vgl #vlist,body.vgl #sdet,body.vgl #vact,body.vgl #sfirst{dis
 body.vgl .prof{border-top:0;margin-top:6px}
 .modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:12px;overflow:hidden;margin-top:12px;max-width:420px}
 .modes button{min-height:44px;border:0;background:var(--bg);font-weight:600;font-size:16px}
-.modes button.on{background:var(--ink);color:#fff}
+.modes button.on{background:var(--ink);color:var(--onink)}
 .vgbar{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:10px 24px;align-items:center;margin-top:10px}
 @media (max-width:640px){.vgbar{grid-template-columns:minmax(0,1fr)}}
 .vleg .sw5{display:flex;height:14px;border-radius:4px;overflow:hidden}
@@ -343,7 +345,7 @@ section.ls{padding:24px 0 24px}
 .hc.ok{background:var(--bg);border-color:var(--done)}
 .hc.ok .hcic{background:var(--done);color:#fff}
 .hc.ok small{color:var(--done)}
-#map #hlp circle{fill:#fff;stroke:var(--ink)}
+#map #hlp circle{fill:var(--bg);stroke:var(--ink)}
 #map #hlp svg{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 #map #hlp g{cursor:pointer}
 #hsheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:78vh;overflow:auto}
@@ -433,6 +435,8 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
       <p>Erscheinen als ⌂ und ★ auf deiner Karte und bei den Stadtteilen für alle in der Gruppe.</p>
       <div class="drow"><label class="lbl" style="margin:0">⌂ Wohnort<select class="inp" id="pHome"></select></label><label class="lbl" style="margin:0">★ Lieblingsstadtteil<select class="inp" id="pFav"></select></label></div>
       <div class="btns"><button class="btn" id="introBtn">Anleitung anzeigen</button></div>
+      <h3 style="margin-top:22px">Darstellung</h3>
+      <div class="seg" id="themeSeg" style="max-width:340px"><button data-t="light" style="flex:1">Hell</button><button data-t="dark" style="flex:1">Dunkel</button><button data-t="auto" style="flex:1">Wie System</button></div>
     </div>
     <div>
       <h3>Backup</h3>
@@ -607,7 +611,7 @@ svg.addEventListener('pointermove',e=>{
   else if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0){const[cx,cy]=toSvg((a.x+b.x)/2,(a.y+b.y)/2);zoomAt(pinch0/d,cx,cy)}pinch0=d;moved=99;return}
   p.x=e.clientX;p.y=e.clientY;
 });
-svg.addEventListener('pointerup',e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(ptrs.size===0&&moved<8&&downT){const hg=downT.closest&&downT.closest('[data-h]');if(hg)openHl(hg.dataset.h);else if(downT.dataset&&downT.dataset.n)openSheet(downT.dataset.n)}});
+svg.addEventListener('pointerup',e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(ptrs.size===0&&moved<8&&downT){const hg=downT.closest&&downT.closest('[data-h]');if(hg)openHl(hg.dataset.h);else if(downT.dataset&&downT.dataset.n)openSheet(downT.dataset.n);else{if(sel)closeSheet();if(hsel)closeHl()}}});
 svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch0=null});
 svg.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(e.deltaY*.0015),cx,cy)},{passive:false});
 const ctr=()=>[vb.x+vb.w/2,vb.y+vb.h/2];
@@ -1062,7 +1066,8 @@ const vgOn=()=>mode==='vgl'&&!anim&&!!D.prof;
 const mval=(m,n)=>{const P=D.prof;if(!P)return null;const p=P.s[n],w=P.wahl&&P.wahl.s[n];if(!p&&!m.w)return null;const v=m.f(p||{},w);return v==null||!isFinite(v)?null:v};
 const mhh=m=>{const P=D.prof,v=m.f(P.hh,P.wahl&&P.wahl.hh);return v==null||!isFinite(v)?null:v};
 const fmtM=(m,v)=>v==null?'–':(m.sg&&v>0?'+':'')+(v<0?'−':'')+nf(Math.abs(v),m.d)+m.u;
-const mixC=(hex,t)=>{const a=[238,242,245],b=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),c=a.map((x,i)=>Math.round(x+(b[i]-x)*t));return{c:'rgb('+c.join(',')+')',dark:(.2126*c[0]+.7152*c[1]+.0722*c[2])/255<.5}};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const mixC=(hex,t)=>{const dk=isDark(),a=dk?[34,43,49]:[238,242,245];let b=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));if(dk){const L=(.2126*b[0]+.7152*b[1]+.0722*b[2])/255;const w=L<.2?.6:.3;b=b.map(x=>Math.round(x+(255-x)*w))}const c=a.map((x,i)=>Math.round(x+(b[i]-x)*t));return{c:'rgb('+c.join(',')+')',dark:(.2126*c[0]+.7152*c[1]+.0722*c[2])/255<.5}};
 const TS=[.14,.33,.52,.72,.92];
 const mstat={};
 function statOf(m){if(mstat[m.k])return mstat[m.k];
@@ -1079,7 +1084,7 @@ function statOf(m){if(mstat[m.k])return mstat[m.k];
 }
 function paintVg(){const m=metBy(metK),S=statOf(m);
   for(const p of gS.children){p.classList.remove('done','mine','both');const v=mval(m,p.dataset.n);p.style.fill=v==null?'':S.pal[S.cls(v)].c}
-  for(const t of gL.children){t.classList.remove('done');const v=mval(m,t.dataset.n);if(v==null){t.style.fill=t.style.stroke='';continue}const c=S.pal[S.cls(v)];t.style.fill=c.dark?'#fff':'';t.style.stroke=c.c}
+  for(const t of gL.children){t.classList.remove('done');const v=mval(m,t.dataset.n);if(v==null){t.style.fill=t.style.stroke='';continue}const c=S.pal[S.cls(v)];t.style.fill=c.dark?'#fff':'#10171c';t.style.stroke=c.c}
 }
 function rankOf(m,n){const S=statOf(m),v=mval(m,n);if(v==null)return null;return{pos:S.groups.filter(x=>x.v>v).length+1,of:S.groups.length,v}}
 function vgSheetLine(n){const m=metBy(metK),r=rankOf(m,n);if(!r)return '';return `<div class="vhl">${esc(m.l)}: <b>${fmtM(m,r.v)}</b> · Platz ${r.pos} von ${r.of}<br><small style="color:var(--mute)">Hamburg ${fmtM(m,mhh(m))}</small></div>`}
@@ -1198,6 +1203,8 @@ function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)ret
 }
 $('#hlG').onclick=e=>{const b=e.target.closest('[data-h]');if(b)openHl(b.dataset.h)};
 $('#hsClose').onclick=closeHl;
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#sheet,#hsheet,#map,#toast,#intro,#gate'))return;if(sel&&sheet.classList.contains('open'))closeSheet();if(hsel)closeHl()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();else if(sel)closeSheet()}});
 $('#hsTog').onclick=()=>{if(!hsel||!me)return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d=today();saveHl(hsel,{d,ts:Date.now()});
     if($('#hsAlso').checked&&x){saveVisits(x.s,[...vs(me,x.s),{id:newId(),a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
 $('#hsDate').onchange=e=>{if(!hsel)return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d:e.target.value||''})};
@@ -1208,6 +1215,15 @@ function drawHlPins(upp,zoomedOut){const g=$('#hlp');if(zoomedOut||vgOn()){g.inn
   if(!hlPts)hlPts=HL.map(x=>({...x,p:toMap(x.ll[0],x.ll[1])}));
   const H=hOf(viewing),r=13*upp,col=okColor(members[viewing]&&members[viewing].color);
   g.innerHTML=hlPts.map(x=>{const ok=!!H[x.k];return `<g data-h="${x.k}" class="${ok?'ok':''}"><title>${esc(x.n)}</title><circle cx="${x.p[0]}" cy="${x.p[1]}" r="${r}" stroke-width="${1.6*upp}" style="${ok?'fill:'+col+';stroke:'+col:''}"/><svg x="${x.p[0]-r*.75}" y="${x.p[1]-r*.75}" width="${r*1.5}" height="${r*1.5}" viewBox="0 0 24 24" style="${ok?'stroke:#fff':''}">${HICON[x.k]}</svg></g>`}).join('')}
+let themePref=lsGet('hhTheme')||'light';
+function applyTheme(){const d=themePref==='dark'||(themePref==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  if(d)document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#12171b':'#ffffff';
+  for(const k in mstat)delete mstat[k];
+  for(const b of $('#themeSeg').children)b.classList.toggle('on',b.dataset.t===themePref);}
+$('#themeSeg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;themePref=b.dataset.t;lsSet('hhTheme',themePref);applyTheme();renderAll()};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(themePref==='auto'){applyTheme();renderAll()}})}catch(e){}
+applyTheme();
 function renderHomeSel(){const u=me&&members[me];if(!u)return;const names=D.f.map(f=>f.n).sort((a,b)=>a.localeCompare(b,'de'));
   for(const[id,k]of[['#pHome','home'],['#pFav','fav']]){const el=$(id);if(document.activeElement===el)continue;el.innerHTML='<option value="">– nicht gesetzt –</option>'+names.map(n=>`<option${n===u[k]?' selected':''}>${esc(n)}</option>`).join('')}}
 $('#pHome').onchange=e=>{if(members[me]&&e.target.value!==(members[me].home||''))setHome('home',e.target.value||members[me].home)};
