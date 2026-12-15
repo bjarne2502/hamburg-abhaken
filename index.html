@@ -673,7 +673,7 @@ function renderSheet(){
   const hm=lst('home'),fvl=lst('fav');
   const hl=[hm.length?'⌂ Wohnort von '+hm.join(', '):'',fvl.length?'★ Lieblingsstadtteil von '+fvl.join(', '):''].filter(Boolean).join('<br>');
   const mb=me&&members[me]?`<div class="hmb"><button data-hm="home" class="${members[me].home===sel?'on':''}">⌂ Hier wohne ich</button><button data-hm="fav" class="${members[me].fav===sel?'on':''}">★ Mein Lieblingsstadtteil</button></div>`:'';
-  $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'')+(hl?`<div class="hml">${hl}</div>`:'')+mb;
+  $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'')+(hl?`<div class="hml">${hl}</div>`:'');
   renderProf(sel);
 }
 const nf=(v,d=0)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -1158,7 +1158,7 @@ const INTRO=[
  ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
  ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li></ul>'],
  ['Stadtteile vergleichen','<p>Im Reiter <b>„Vergleichen“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
- ['Zum Schluss','<ul><li>Lege bei einem Stadtteil <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest – oder unten unter „Dein Profil“.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
+ ['Zum Schluss','<ul><li>Lege unten unter „Dein Profil“ deinen <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
 let introI=0;
 function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
   $('#introD').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#introBack').style.visibility=introI?'':'hidden';$('#introNext').textContent=introI===INTRO.length-1?'Los geht’s':'Weiter';$('#introSkip').style.visibility=introI===INTRO.length-1?'hidden':''}
