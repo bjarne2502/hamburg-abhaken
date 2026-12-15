@@ -1004,7 +1004,7 @@ function renderVgl(){
   const lo=Math.min(0,S.min),span=(S.max-lo)||1;
   $('#vgRkT').textContent='Rangliste: '+m.l;
   $('#vgRk').innerHTML=shown.map(x=>{const p=desc.filter(y=>y.v>x.v).length+1,vis=x.names.some(n=>sv[n]);
-    return `<button class="vr" data-n="${esc(x.names[0])}"><span class="pos">${p}</span><b>${esc(x.label)}${vis?'<span class="ck2" title="besucht">✓</span>':''}</b><em>${fmtM(m,x.v)}</em><div class="bar"><i style="width:${(x.v-lo)/span*100}%;background:${S.pal[S.cls(x.v)].c}"></i>${H!=null?`<s style="left:${(H-lo)/span*100}%"></s>`:''}</div></button>`}).join('');
+    return `<button class="vr" data-n="${esc(x.names[0])}"><span class="pos">${p}</span><b>${esc(x.label)}${vis?'<span class="ck2" title="besucht">✓</span>':''}</b><em>${fmtM(m,x.v)}</em><div class="bar"><i style="width:${(x.v-lo)/span*100}%;background:${S.pal[S.cls(x.v)].c}"></i>${H!=null&&H>=lo&&H<=S.max?`<s style="left:${(H-lo)/span*100}%"></s>`:''}</div></button>`}).join('');
   $('#vgRkN').textContent=(viewing&&members[viewing]?'✓ = von '+(mine()?'dir':nameOf(viewing))+' besucht · ':'')+'Strich = Hamburg gesamt'+(S.groups.some(x=>x.names.length>1)?' · Gemeinsam erfasste Stadtteile stehen zusammen':'');
   $('#vgRkMore').hidden=S.groups.length<=10;$('#vgRkMore').textContent=vgAll?'Weniger anzeigen':'Alle '+S.groups.length+' anzeigen';
   for(const b of $('#vgOrd').children)b.classList.toggle('on',b.dataset.o===vgOrd);
@@ -1020,7 +1020,7 @@ function renderDir(){
   for(const m of MET){const S=statOf(m),H=mhh(m),lo=Math.min(0,S.min),span=(S.max-lo)||1;
     const vals=chosen.map(x=>({...x,v:mval(m,x.n)}));if(vals.every(x=>x.v==null))continue;
     if(m.grp!==g){g=m.grp;h+=`<div class="ph2">${esc(g)}</div>`}
-    h+=`<div class="dm"><span>${esc(m.l)}</span>${vals.map(x=>`<div class="dv"><i style="background:${DCOL[x.i]}"></i><div class="bar"><i style="width:${x.v==null?0:(x.v-lo)/span*100}%;background:${DCOL[x.i]}"></i>${H!=null?`<s style="left:${(H-lo)/span*100}%"></s>`:''}</div><b>${fmtM(m,x.v)}</b></div>`).join('')}</div>`}
+    h+=`<div class="dm"><span>${esc(m.l)}</span>${vals.map(x=>`<div class="dv"><i style="background:${DCOL[x.i]}"></i><div class="bar"><i style="width:${x.v==null?0:(x.v-lo)/span*100}%;background:${DCOL[x.i]}"></i>${H!=null&&H>=lo&&H<=S.max?`<s style="left:${(H-lo)/span*100}%"></s>`:''}</div><b>${fmtM(m,x.v)}</b></div>`).join('')}</div>`}
   $('#vgDir').innerHTML=h+'<p class="vgnote" style="grid-column:1/-1;margin-top:10px">Strich = Hamburg gesamt</p>';
 }
 function renderYou(){
