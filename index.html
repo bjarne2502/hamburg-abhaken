@@ -684,7 +684,7 @@ $('#shareBtn').onclick=async()=>{
     const fname='hamburg-abhaken-'+slug(nameOf(viewing))+'-'+today()+'.png';
     const file=new File([blob],fname,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:'Hamburg abhaken',text:nameOf(viewing)+': '+n+' von 104 Hamburger Stadtteilen'})}catch(e){}
+      try{await navigator.share({files:[file]})}catch(e){}
     }else{
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
       toast('Bild heruntergeladen');
