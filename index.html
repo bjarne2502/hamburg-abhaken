@@ -64,9 +64,9 @@ h1{font-size:clamp(34px,7vw,52px)}
       <h1>Hamburg abhaken</h1>
       <p class="sub" id="whoLine">Döner, Eis, Lauf oder Konzert: einmal was gemacht, Stadtteil zählt.</p>
     </div>
-    <div class="score"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
+    <div class="score abonly"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
   </div>
-  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div><div class="cmprow"><button class="cmpb" id="shareBtn" hidden>Bild teilen</button><button class="cmpb" id="animBtn" hidden>Zeitraffer</button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
+  <div class="wrap"><div class="abonly"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div></div><div class="modes" id="modes" role="tablist"><button data-m="ab" role="tab">Abhaken</button><button data-m="vgl" role="tab">Vergleichen</button></div><div class="people" id="people"></div><div class="vgbar vgonly" id="vgBar"><select class="inp" id="vgMet" aria-label="Kennzahl"></select><div class="vleg" id="vgLeg"></div></div><div class="cmprow abonly"><button class="cmpb" id="shareBtn" hidden>Bild teilen</button><button class="cmpb" id="animBtn" hidden>Zeitraffer</button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
 </header>
 
 <style>
@@ -213,9 +213,73 @@ h2.t{font-size:32px;margin-bottom:14px}
 .bzr .bar{grid-column:1/-1;margin:0;height:10px}
 .bzr.full span{color:var(--done);font-weight:600}
 </style>
-<section class="blk"><div class="wrap"><h2 class="t">Rangliste</h2><div class="rk" id="rank"></div></div></section>
-<section class="blk"><div class="wrap"><h2 class="t">Neuigkeiten</h2><div class="feed" id="feed"></div></div></section>
-<section class="blk"><div class="wrap"><h2 class="t">Bezirke</h2><div class="bzl" id="bzl"></div></div></section>
+<style>
+body.vgl .abonly,body:not(.vgl) .vgonly{display:none!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:12px;overflow:hidden;margin-top:12px;max-width:420px}
+.modes button{min-height:44px;border:0;background:var(--bg);font-weight:600;font-size:16px}
+.modes button.on{background:var(--ink);color:#fff}
+.vgbar{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:10px 24px;align-items:center;margin-top:10px}
+@media (max-width:640px){.vgbar{grid-template-columns:minmax(0,1fr)}}
+.vleg .sw5{display:flex;height:14px;border-radius:4px;overflow:hidden}
+.vleg .sw5 i{flex:1}
+.vleg .lb{position:relative;height:18px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.vleg .lb span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}
+.vleg .lb span:first-child{transform:none}.vleg .lb span:last-child{transform:translateX(-100%)}
+.vleg small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+#map.vg path:hover{opacity:.82}
+.vrk{display:grid;gap:2px}
+.vr{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;padding:7px 6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px}
+.vr .pos{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;color:var(--mute)}
+.vr b{font-weight:500}
+.vr em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.vr .bar{grid-column:2/-1;margin:0;height:7px;position:relative;overflow:visible}
+.vr .bar s,.dv .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.vr .ck2{color:var(--done);font-weight:700;margin-left:6px}
+.vgtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.vgnote{font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.dsel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-bottom:14px}
+.dsel label{display:flex;align-items:center;gap:8px}
+.dsel label i{width:14px;height:14px;border-radius:50%;flex:none}
+.dm{padding:8px 0;border-bottom:1px solid var(--line)}
+.dm>span{font-size:14px;font-weight:600}
+.dv{display:grid;grid-template-columns:14px minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.dv>i{width:10px;height:10px;border-radius:50%}
+.dv .bar{margin:0;height:9px;position:relative;overflow:visible}
+.dv b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 40px}
+.ph2{font-weight:600;font-size:13px;color:var(--mute);margin:16px 0 0;grid-column:1/-1}
+.yv{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 6.5em;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px;align-items:baseline}
+.yv b,.yv span{text-align:right;font-variant-numeric:tabular-nums}
+.yv b{font-weight:600}
+.yv.hd{font-size:12.5px;color:var(--mute);border-bottom-color:var(--ink)}
+.yvw{max-width:640px}
+.yv b i{font-style:normal;font-size:11px;color:var(--mute);margin-left:4px}
+.sim{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sim button,.cmpgo{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.cmpgo{margin-top:10px;font-weight:600;border-color:var(--ink);background:var(--bg)}
+.vhl{background:var(--card);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14.5px}
+.vhl b{font-variant-numeric:tabular-nums}
+</style>
+<section class="blk vgonly"><div class="wrap">
+  <h2 class="t" id="vgRkT">Rangliste</h2>
+  <div class="vgtools"><div class="seg" id="vgOrd"><button data-o="d" class="on">Höchste zuerst</button><button data-o="a">Niedrigste zuerst</button></div></div>
+  <p class="vgnote" id="vgRkN"></p>
+  <div class="vrk" id="vgRk"></div>
+  <button class="btn2" id="vgRkMore" style="margin-top:12px"></button>
+</div></section>
+<section class="blk vgonly" id="vgDirS"><div class="wrap">
+  <h2 class="t">Direktvergleich</h2>
+  <div class="dsel" id="vgSel"></div>
+  <div class="dgrid" id="vgDir"></div>
+</div></section>
+<section class="blk vgonly"><div class="wrap">
+  <h2 class="t" id="vgYouT">Deine Stadtteile vs. Hamburg</h2>
+  <p class="vgnote" id="vgYouN"></p>
+  <div class="yvw" id="vgYou"></div>
+</div></section>
+<section class="blk abonly"><div class="wrap"><h2 class="t">Rangliste</h2><div class="rk" id="rank"></div></div></section>
+<section class="blk abonly"><div class="wrap"><h2 class="t">Neuigkeiten</h2><div class="feed" id="feed"></div></div></section>
+<section class="blk abonly"><div class="wrap"><h2 class="t">Bezirke</h2><div class="bzl" id="bzl"></div></div></section>
 
 <style>
 section.ls{padding:24px 0 24px}
@@ -250,7 +314,7 @@ section.ls{padding:24px 0 24px}
 .ch small{grid-column:2;color:var(--mute);font-size:13px}
 #chMore{margin-top:12px}
 </style>
-<section class="blk"><div class="wrap">
+<section class="blk abonly"><div class="wrap">
   <h2 class="t" id="chT">Chronik</h2>
   <div class="kpis" id="kpis"></div>
   <div class="stg">
@@ -273,14 +337,14 @@ section.ls{padding:24px 0 24px}
 .ac.ok .ic{background:var(--done);color:#fff}
 .achsum{color:var(--mute);margin:-6px 0 14px;font-size:15px}
 </style>
-<section class="blk"><div class="wrap">
+<section class="blk abonly"><div class="wrap">
   <h2 class="t" id="achT">Erfolge</h2>
   <p class="achsum" id="achSum"></p>
   <div class="ach" id="ach"></div>
   <button class="btn2" id="achMore" style="margin-top:12px" hidden></button>
 </div></section>
 
-<section class="ls"><div class="wrap">
+<section class="ls abonly"><div class="wrap">
   <h2 class="t">Alle Stadtteile</h2>
   <div class="tools">
     <input class="inp" id="q" type="search" placeholder="Stadtteil suchen" aria-label="Stadtteil suchen">
@@ -489,7 +553,7 @@ const vs=(uid,n)=>(progress[uid]&&progress[uid][n])||[];
 const latest=a=>a[a.length-1];
 let selV=null;
 function curV(){const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
-function openSheet(n){sel=n;selV=null;renderSheet();sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
+function openSheet(n){sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
 function closeSheet(){sel=null;sheet.classList.remove('open');renderMap()}
 $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
@@ -558,7 +622,9 @@ function renderProf(n){
     const mx=Math.max(...W.p,...P.wahl.hh.p);
     rows.push(P.wahl.parties.map((pt,i)=>`<div class="wb"><span>${esc(pt)}</span><div class="bar"><i style="width:${W.p[i]/mx*100}%"></i><s style="left:${P.wahl.hh.p[i]/mx*100}%"></s></div><b>${nf(W.p[i],1)} %</b></div>`).join(''));
     rows.push(`<div class="pr" style="border:0"><span>Wahlbeteiligung</span><b>${nf(W.wb,1)} %</b><small>${W.c?'Gemeinsam ausgezählt: '+esc(W.c)+' · ':''}Strich = Hamburg gesamt · Hamburg Beteiligung ${nf(P.wahl.hh.wb,1)} %</small></div>`)}
-  $('#sprofB').innerHTML=rows.join('')+`<div class="prq">${p.c?'Werte gemeinsam erfasst für '+esc(p.c)+'. ':''}Quelle: Statistikamt Nord, Hamburger Stadtteil-Profile (Stand 31.12.${P.y}, teils Jan. ${P.y+1}); Bürgerschaftswahl 2025, Gesamtstimmen Landesliste.</div>`;
+  const sim=similar(n);
+  const top=vgOn()?vgSheetLine(n):'';
+  $('#sprofB').innerHTML=top+rows.join('')+(sim.length?`<div class="ph">Ähnliche Stadtteile</div><div class="sim">${sim.map(x=>`<button data-go="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'')+`<button class="cmpgo" data-cmp="${esc(n)}">Direkt vergleichen</button>`+`<div class="prq">${p.c?'Werte gemeinsam erfasst für '+esc(p.c)+'. ':''}Quelle: Statistikamt Nord, Hamburger Stadtteil-Profile (Stand 31.12.${P.y}, teils Jan. ${P.y+1}); Bürgerschaftswahl 2025, Gesamtstimmen Landesliste.</div>`;
 }
 function firstOf(n){let best=null;for(const uid in progress){if(!members[uid])continue;const a=vs(uid,n);if(!a.length)continue;const v=a[0],key=vkey(v);if(!best||key<best.key)best={uid,d:v.d,key,id:v.id}}return best}
 
@@ -628,6 +694,8 @@ function renderMap(){
   document.documentElement.style.setProperty('--done',okColor(members[viewing]&&members[viewing].color));
   const c=!anim&&cmpOn(),m=progress[me]||{},myc=okColor(members[me]&&members[me].color),thc=okColor(members[viewing]&&members[viewing].color);
   if(c){document.documentElement.style.setProperty('--mine',myc);$('#pA').setAttribute('fill',myc);$('#pB').setAttribute('fill',thc)}
+  svg.classList.toggle('vg',vgOn());if(vgOn()){paintVg();$('#legend').innerHTML='';$('#selp').setAttribute('d',sel&&byN[sel]?byN[sel].d:'');applyVb();return}
+  for(const p of gS.children){p.style.fill='';}for(const t of gL.children){t.style.fill=t.style.stroke=''}
   for(const p of gS.children){const n=p.dataset.n,t=!!s[n],o=c&&!!m[n];p.classList.toggle('done',t&&!o);p.classList.toggle('mine',o&&!t);p.classList.toggle('both',t&&o);p.classList.toggle('sel',n===sel)}
   for(const t of gL.children){const n=t.dataset.n;t.classList.toggle('done',!!s[n]||(c&&!!m[n]))}
   const b=$('#cmpBtn');b.hidden=!(me&&viewing&&viewing!==me&&members[me]);b.classList.toggle('on',!!c);b.textContent=c?'Vergleich beenden':'Mit mir vergleichen';
@@ -850,7 +918,130 @@ $('#animBtn').onclick=()=>{
   anim.t=setTimeout(tick,800);
 };
 $('#achMore').onclick=()=>{achAll=!achAll;renderAch()};
-function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderSheet()}
+
+/* ---------- Vergleichen ---------- */
+const PCOL={'SPD':'#e3000f','CDU':'#1f1f24','FDP':'#d9a900','GRÜNE':'#1aa037','Volt':'#562883','Die Linke':'#be3075','AfD':'#009ee0','BSW':'#7d254f','Übrige':'#6b7880'};
+const MET=[];
+(()=>{const g=(grp,k,l,u,d,f,o={})=>MET.push({grp,k,l,u,d,f,col:'#9a3412',w:false,...o});
+  g('Bevölkerung','e','Einwohner','',0,p=>p.e);
+  g('Bevölkerung','dens','Einwohner je km²','',0,p=>p.ha?p.e/(p.ha/100):null);
+  g('Bevölkerung','ch','Bevölkerungswachstum seit 2013',' %',1,p=>p.e0?(p.e/p.e0-1)*100:null,{sg:true});
+  g('Bevölkerung','u18','Unter 18 Jahre',' %',1,p=>p.u18);
+  g('Bevölkerung','a65','65 Jahre und älter',' %',1,p=>p.a65);
+  g('Bevölkerung','aus','Ausländeranteil',' %',1,p=>p.aus);
+  g('Bevölkerung','mig','Mit Migrationshintergrund',' %',1,p=>p.mig);
+  g('Haushalte & Wohnen','hg','Ø Haushaltsgröße',' Pers.',1,p=>p.hg);
+  g('Haushalte & Wohnen','ep','Einpersonenhaushalte',' %',1,p=>p.ep);
+  g('Haushalte & Wohnen','wfl','Wohnfläche pro Kopf',' m²',1,p=>p.wfl);
+  g('Arbeit & Einkommen','inc','Einkommen je Steuerpflichtigen',' €',0,p=>p.inc);
+  g('Arbeit & Einkommen','al','Arbeitslosenanteil',' %',1,p=>p.al);
+  g('Verkehr & Versorgung','pkw','Private Pkw je 1.000 Einw.','',0,p=>p.pkw);
+  g('Verkehr & Versorgung','evk','Elektroautos je 1.000 Einw.','',1,p=>p.evk);
+  g('Verkehr & Versorgung','arzk','Ärzte je 10.000 Einw.','',1,p=>p.arzt!=null&&p.e?p.arzt/p.e*1e4:null);
+  const W=D.prof&&D.prof.wahl;if(W){
+    g('Bürgerschaftswahl 2025','wb','Wahlbeteiligung',' %',1,(p,w)=>w?w.wb:null,{w:true});
+    W.parties.forEach((pt,i)=>g('Bürgerschaftswahl 2025','p'+i,pt,' %',1,(p,w)=>w?w.p[i]:null,{w:true,col:PCOL[pt]||'#0b4f6c'}));}
+})();
+const metBy=k=>MET.find(m=>m.k===k)||MET[0];
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let mode=lsGet('hhMode')==='vgl'?'vgl':'ab',metK=lsGet('hhMet')||'inc',vgOrd='d',vgAll=false,dirSel=[null,null,null];
+const vgOn=()=>mode==='vgl'&&!anim&&!!D.prof;
+const mval=(m,n)=>{const P=D.prof;if(!P)return null;const p=P.s[n],w=P.wahl&&P.wahl.s[n];if(!p&&!m.w)return null;const v=m.f(p||{},w);return v==null||!isFinite(v)?null:v};
+const mhh=m=>{const P=D.prof,v=m.f(P.hh,P.wahl&&P.wahl.hh);return v==null||!isFinite(v)?null:v};
+const fmtM=(m,v)=>v==null?'–':(m.sg&&v>0?'+':'')+(v<0?'−':'')+nf(Math.abs(v),m.d)+m.u;
+const mixC=(hex,t)=>{const a=[238,242,245],b=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),c=a.map((x,i)=>Math.round(x+(b[i]-x)*t));return{c:'rgb('+c.join(',')+')',dark:(.2126*c[0]+.7152*c[1]+.0722*c[2])/255<.5}};
+const TS=[.14,.33,.52,.72,.92];
+const mstat={};
+function statOf(m){if(mstat[m.k])return mstat[m.k];
+  const P=D.prof,G=new Map();
+  for(const f of D.f){const v=mval(m,f.n);if(v==null)continue;const p=P.s[f.n],w=P.wahl&&P.wahl.s[f.n];const key=(m.w?(w&&w.c):(p&&p.c))||f.n;
+    if(!G.has(key))G.set(key,{names:[],v});G.get(key).names.push(f.n)}
+  const groups=[...G.values()],vals=groups.map(x=>x.v).sort((a,b)=>a-b);
+  const q=t=>vals[Math.min(vals.length-1,Math.floor(t*vals.length))];
+  const br=[.2,.4,.6,.8].map(q);
+  const cls=v=>br.filter(b=>v>=b).length;
+  const pal=TS.map(t=>mixC(m.col,t));
+  groups.forEach(x=>x.label=x.names.join(' / '));
+  return mstat[m.k]={groups,min:vals[0],max:vals[vals.length-1],br,cls,pal};
+}
+function paintVg(){const m=metBy(metK),S=statOf(m);
+  for(const p of gS.children){p.classList.remove('done','mine','both');const v=mval(m,p.dataset.n);p.style.fill=v==null?'':S.pal[S.cls(v)].c}
+  for(const t of gL.children){t.classList.remove('done');const v=mval(m,t.dataset.n);if(v==null){t.style.fill=t.style.stroke='';continue}const c=S.pal[S.cls(v)];t.style.fill=c.dark?'#fff':'';t.style.stroke=c.c}
+}
+function rankOf(m,n){const S=statOf(m),v=mval(m,n);if(v==null)return null;return{pos:S.groups.filter(x=>x.v>v).length+1,of:S.groups.length,v}}
+function vgSheetLine(n){const m=metBy(metK),r=rankOf(m,n);if(!r)return '';return `<div class="vhl">${esc(m.l)}: <b>${fmtM(m,r.v)}</b> · Platz ${r.pos} von ${r.of}<br><small style="color:var(--mute)">Hamburg ${fmtM(m,mhh(m))}</small></div>`}
+/* Ähnlichkeit: z-standardisierte Kennzahlen, euklidischer Abstand */
+let simF=null;
+function similar(n){
+  if(!D.prof)return [];
+  if(!simF){const keys=['u18','a65','aus','mig','hg','ep','wfl','inc','al','pkw','evk','dens','wb','p0','p1','p3','p5','p6'];
+    const ms=keys.map(k=>MET.find(m=>m.k===k)).filter(Boolean);
+    const tr=(m,v)=>m.k==='dens'||m.k==='inc'?Math.log(Math.max(v,1)):v;
+    const sc=ms.map(m=>{const a=D.f.map(f=>mval(m,f.n)).filter(v=>v!=null).map(v=>tr(m,v)),mu=a.reduce((s,x)=>s+x,0)/a.length,sd=Math.sqrt(a.reduce((s,x)=>s+(x-mu)**2,0)/a.length)||1;return{m,mu,sd}});
+    simF={};for(const f of D.f){const vec=sc.map(({m,mu,sd})=>{const v=mval(m,f.n);return v==null?null:(tr(m,v)-mu)/sd});if(vec.filter(x=>x!=null).length>=10)simF[f.n]=vec}}
+  const a=simF[n];if(!a)return [];const pc=D.prof.s[n]&&D.prof.s[n].c;
+  return Object.keys(simF).filter(x=>x!==n&&!(pc&&D.prof.s[x]&&D.prof.s[x].c===pc)).map(x=>{const b=simF[x];let s=0,k=0;a.forEach((v,i)=>{if(v!=null&&b[i]!=null){s+=(v-b[i])**2;k++}});return{x,d:s/k}}).sort((p,q)=>p.d-q.d).slice(0,4).map(o=>o.x);
+}
+function fillMetSel(){const el=$('#vgMet');let h='',g='';for(const m of MET){if(m.grp!==g){if(g)h+='</optgroup>';g=m.grp;h+=`<optgroup label="${esc(g)}">`}h+=`<option value="${m.k}">${esc(m.l)}</option>`}el.innerHTML=h+'</optgroup>'}
+function renderVgl(){
+  document.body.classList.toggle('vgl',mode==='vgl');
+  for(const b of $('#modes').children){const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
+  if(mode!=='vgl'||!D.prof)return;
+  const m=metBy(metK),S=statOf(m),H=mhh(m);$('#vgMet').value=m.k;
+  $('#whoLine').textContent='Stadtteile vergleichen';
+  const pos=v=>((v-S.min)/(S.max-S.min||1)*100);
+  $('#vgLeg').innerHTML=`<div class="sw5">${S.pal.map(c=>`<i style="background:${c.c}"></i>`).join('')}</div><div class="lb"><span style="left:0">${fmtM(m,S.min)}</span>${S.br.map((b,i)=>`<span style="left:${(i+1)*20}%">${fmtM(m,b).replace(m.u,'')}</span>`).join('')}<span style="left:100%">${fmtM(m,S.max)}</span></div><small>Hamburg gesamt: ${fmtM(m,H)} · Farbstufen mit je etwa gleich vielen Stadtteilen</small>`;
+  // Rangliste
+  const sv=progress[viewing]||{};
+  const gs=S.groups.slice().sort((a,b)=>vgOrd==='d'?b.v-a.v:a.v-b.v);
+  const desc=S.groups.slice().sort((a,b)=>b.v-a.v);
+  const shown=vgAll?gs:gs.slice(0,10);
+  const lo=Math.min(0,S.min),span=(S.max-lo)||1;
+  $('#vgRkT').textContent='Rangliste: '+m.l;
+  $('#vgRk').innerHTML=shown.map(x=>{const p=desc.filter(y=>y.v>x.v).length+1,vis=x.names.some(n=>sv[n]);
+    return `<button class="vr" data-n="${esc(x.names[0])}"><span class="pos">${p}</span><b>${esc(x.label)}${vis?'<span class="ck2" title="besucht">✓</span>':''}</b><em>${fmtM(m,x.v)}</em><div class="bar"><i style="width:${(x.v-lo)/span*100}%;background:${S.pal[S.cls(x.v)].c}"></i>${H!=null?`<s style="left:${(H-lo)/span*100}%"></s>`:''}</div></button>`}).join('');
+  $('#vgRkN').textContent=(viewing&&members[viewing]?'✓ = von '+(mine()?'dir':nameOf(viewing))+' besucht · ':'')+'Strich = Hamburg gesamt'+(S.groups.some(x=>x.names.length>1)?' · Gemeinsam erfasste Stadtteile stehen zusammen':'');
+  $('#vgRkMore').hidden=S.groups.length<=10;$('#vgRkMore').textContent=vgAll?'Weniger anzeigen':'Alle '+S.groups.length+' anzeigen';
+  for(const b of $('#vgOrd').children)b.classList.toggle('on',b.dataset.o===vgOrd);
+  renderDir();renderYou();
+}
+const DCOL=['#0b4f6c','#e07b00','#7b3fbf'];
+function renderDir(){
+  const names=D.f.map(f=>f.n).filter(n=>D.prof.s[n]).sort((a,b)=>a.localeCompare(b,'de'));
+  if(!dirSel[0]){const own=Object.keys(progress[me]||{}).filter(n=>D.prof.s[n]);dirSel[0]=sel&&D.prof.s[sel]?sel:own[0]||names[0]}
+  $('#vgSel').innerHTML=dirSel.map((cur,i)=>`<label><i style="background:${DCOL[i]}"></i><select class="inp" data-i="${i}" aria-label="Stadtteil ${i+1}">${i?'<option value="">– keiner –</option>':''}${names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`).join('');
+  const chosen=dirSel.map((n,i)=>({n,i})).filter(x=>x.n);
+  let h='',g='';
+  for(const m of MET){const S=statOf(m),H=mhh(m),lo=Math.min(0,S.min),span=(S.max-lo)||1;
+    const vals=chosen.map(x=>({...x,v:mval(m,x.n)}));if(vals.every(x=>x.v==null))continue;
+    if(m.grp!==g){g=m.grp;h+=`<div class="ph2">${esc(g)}</div>`}
+    h+=`<div class="dm"><span>${esc(m.l)}</span>${vals.map(x=>`<div class="dv"><i style="background:${DCOL[x.i]}"></i><div class="bar"><i style="width:${x.v==null?0:(x.v-lo)/span*100}%;background:${DCOL[x.i]}"></i>${H!=null?`<s style="left:${(H-lo)/span*100}%"></s>`:''}</div><b>${fmtM(m,x.v)}</b></div>`).join('')}</div>`}
+  $('#vgDir').innerHTML=h+'<p class="vgnote" style="grid-column:1/-1;margin-top:10px">Strich = Hamburg gesamt</p>';
+}
+function renderYou(){
+  const who=viewing&&members[viewing]?viewing:null,sv=who?progress[who]||{}:{},vis=Object.keys(sv).filter(n=>D.prof.s[n]||(D.prof.wahl&&D.prof.wahl.s[n]));
+  $('#vgYouT').textContent=who&&!mine()?'Stadtteile von '+nameOf(who)+' vs. Hamburg':'Deine Stadtteile vs. Hamburg';
+  if(!vis.length){$('#vgYouN').textContent='Sobald Stadtteile abgehakt sind, steht hier, wie sie im Schnitt gegenüber ganz Hamburg abschneiden.';$('#vgYou').innerHTML='';return}
+  $('#vgYouN').textContent='Durchschnitt über '+vis.length+' besuchte'+(vis.length===1?'n Stadtteil':' Stadtteile')+' (jeder Stadtteil zählt gleich) im Vergleich zum Wert für ganz Hamburg.';
+  let h='',g='';
+  for(const m of MET){if(m.k==='e')continue;const a=vis.map(n=>mval(m,n)).filter(v=>v!=null);if(!a.length)continue;const av=a.reduce((s,x)=>s+x,0)/a.length,H=mhh(m);
+    if(m.grp!==g){g=m.grp;h+=`<div class="ph2">${esc(g)}</div><div class="yv hd"><span style="text-align:left"></span><span>Ø besucht</span><span>Hamburg</span></div>`}
+    const c=H==null?'':av>H*1.02?'▲':av<H*.98?'▼':'';
+    h+=`<div class="yv"><span style="text-align:left">${esc(m.l)}</span><b>${fmtM(m,av)}${c?`<i>${c}</i>`:''}</b><span>${fmtM(m,H)}</span></div>`}
+  $('#vgYou').innerHTML=h;
+}
+function setMode(m){if(m==='vgl'&&anim)stopAnim();mode=m;lsSet('hhMode',m);if(sel&&m==='vgl')$('#sprof').open=true;renderAll()}
+if(D.prof){fillMetSel()}else $('#modes').hidden=true;
+$('#modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==mode)setMode(b.dataset.m)};
+$('#vgMet').onchange=e=>{metK=e.target.value;lsSet('hhMet',metK);vgAll=false;renderMap();renderVgl();if(sel)renderSheet()};
+$('#vgOrd').onclick=e=>{const b=e.target.closest('[data-o]');if(b){vgOrd=b.dataset.o;renderVgl()}};
+$('#vgRkMore').onclick=()=>{vgAll=!vgAll;renderVgl()};
+$('#vgRk').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;openSheet(b.dataset.n);focusOn(b.dataset.n)};
+$('#vgSel').onchange=e=>{const s=e.target.closest('select');if(!s)return;dirSel[+s.dataset.i]=s.value||null;renderDir()};
+$('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openSheet(g.dataset.go);focusOn(g.dataset.go);return}
+  const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
+function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderVgl();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
