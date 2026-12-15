@@ -118,6 +118,11 @@ h1{font-size:clamp(34px,7vw,52px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .chips button.on{background:var(--redsoft);border-color:var(--done);color:var(--done);font-weight:600}
+.vl{margin:-2px 0 6px}
+.vl .lbl{flex-basis:100%;margin:0}
+.vact{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.btn2{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.lnk{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;font-size:14px}
 .first{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 .first b{color:var(--ink)}
 .first:empty{display:none}
@@ -133,6 +138,7 @@ select.inp{appearance:auto}
   <div class="in">
     <div class="shead"><div><h2 id="sname"></h2><div id="sbez"></div></div><button class="x" id="sclose" aria-label="Schließen">✕</button></div>
     <button id="tog"></button>
+    <div class="chips vl" id="vlist"></div>
     <div id="sdet">
       <div class="lbl">Was wurde gemacht?</div>
       <div class="chips" id="chips"></div>
@@ -145,6 +151,7 @@ select.inp{appearance:auto}
       </div>
       <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
     </div>
+    <div class="vact" id="vact"><button class="btn2" id="vadd">+ Weiterer Besuch</button><button class="lnk" id="vdel">Diesen Besuch löschen</button></div>
     <div class="first" id="sfirst"></div>
   </div>
 </div>
@@ -389,18 +396,30 @@ function renderChips(cur,own){
   const list=[...ACT_TOP];if(cur&&!list.includes(cur))list.push(cur);
   $('#chips').innerHTML=list.map(btn).join('')+'<button class="more" data-more="1">Mehr …</button>';
 }
-function openSheet(n){sel=n;renderSheet();sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const dkey=d=>!d?'9999-99-99':/^\d{4}$/.test(d)?d+'-00-00':d;
+const vkey=v=>dkey(v.d)+'|'+String(v.ts||9e15).padStart(16,'0');
+const sortV=a=>a.slice().sort((x,y)=>vkey(x)<vkey(y)?-1:vkey(x)>vkey(y)?1:0);
+const vs=(uid,n)=>(progress[uid]&&progress[uid][n])||[];
+const latest=a=>a[a.length-1];
+let selV=null;
+function curV(){const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
+function openSheet(n){sel=n;selV=null;renderSheet();sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
 function closeSheet(){sel=null;sheet.classList.remove('open');renderMap()}
 $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
 const nameOf=uid=>(members[uid]&&members[uid].name)||'?';
+const vShort=v=>[v.d?fmtD(v.d):'ohne Datum',actL(v.a)].filter(Boolean).join(' · ');
 function renderSheet(){
-  if(!sel)return;const f=byN[sel],v=st()[sel],own=mine();
+  if(!sel)return;const f=byN[sel],own=mine(),arr=vs(viewing,sel),v=curV();
+  if(v)selV=v.id;
   $('#sname').textContent=sel;
   $('#sbez').textContent=(locHere===sel?'Du bist hier'+(locAcc>300?' (ungefähr, ±'+Math.round(locAcc)+' m)':'')+' · ':'')+'Bezirk '+f.b+(f.d?'':' · Insel, nicht auf der Karte')+(own?'':' · Ansicht von '+nameOf(viewing));
-  const tog=$('#tog');tog.disabled=!own;tog.classList.toggle('on',!!v);
-  tog.textContent=v?'✓ Abgehakt'+(v.d?' am '+fmtD(v.d):''):(own?'Abhaken':'Noch offen');
-  $('#sdet').style.opacity=v?1:.55;$('#sdet').style.display=(!own&&!v)?'none':'';
+  const tog=$('#tog');tog.disabled=!own||arr.length>0;tog.classList.toggle('on',arr.length>0);
+  tog.textContent=arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
+  $('#vlist').innerHTML=arr.length>1?'<div class="lbl">Besuche</div>'+arr.slice().reverse().map(x=>`<button data-v="${esc(x.id)}" class="${x.id===selV?'on':''}">${esc(vShort(x))}</button>`).join(''):'';
+  $('#sdet').style.display=v?'':'none';
+  $('#vact').style.display=own&&arr.length?'':'none';
   renderChips(v?v.a:'',own);
   $('#snote').disabled=$('#sdate').disabled=$('#syear').disabled=$('#sdmode').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
@@ -415,30 +434,39 @@ function renderSheet(){
   $('#swith').innerHTML=shown.map(id=>`<button data-u="${esc(id)}" class="${ws.has(id)?'on':''}" ${own?'':'disabled'}><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}</button>`).join('');
   const fv=firstOf(sel);
   let ft='';
-  if(fv)ft=`Erstbesuch: <b>${esc(nameOf(fv.uid))}</b>${fv.d?' am '+esc(fmtD(fv.d)):''}`;
-  if(cmpOn()){const a=progress[me]||{},b=progress[viewing]||{};ft+=(ft?'<br>':'')+`Du: ${a[sel]?'✓ '+esc(fmtD(a[sel].d)):'offen'} · ${esc(nameOf(viewing))}: ${b[sel]?'✓ '+esc(fmtD(b[sel].d)):'offen'}`}
+  if(fv)ft=`Erstbesuch: <b>${esc(nameOf(fv.uid))}</b>${fv.d?(/^\d{4}$/.test(fv.d)?' im Jahr ':' am ')+esc(fmtD(fv.d)):''}`;
+  if(cmpOn()){const a=vs(me,sel),b=vs(viewing,sel);ft+=(ft?'<br>':'')+`Du: ${a.length?'✓ '+a.length+'×':'offen'} · ${esc(nameOf(viewing))}: ${b.length?'✓ '+b.length+'×':'offen'}`}
   $('#sfirst').innerHTML=ft;
 }
-function firstOf(n){let best=null;for(const uid in progress){if(!members[uid])continue;const v=progress[uid][n];if(!v)continue;const key=(v.d||'9999-99-99')+'|'+String(v.ts||9e15).padStart(16,'0');if(!best||key<best.key)best={uid,d:v.d,key}}return best}
+function firstOf(n){let best=null;for(const uid in progress){if(!members[uid])continue;const a=vs(uid,n);if(!a.length)continue;const v=a[0],key=vkey(v);if(!best||key<best.key)best={uid,d:v.d,key,id:v.id}}return best}
 
 /* ---------- Schreiben ---------- */
 let db=null,auth=null;
-function setV(n,v){
+const cleanV=v=>({id:String(v.id||newId()),a:String(v.a||''),t:String(v.t||'').slice(0,140),d:String(v.d||''),w:(v.w||[]).filter(x=>typeof x==='string').slice(0,20),ts:typeof v.ts==='number'?v.ts:Date.now()});
+function saveVisits(n,arr){
   if(!mine()||!db)return;
   const k=slug(n),ref=doc(db,'progress',me);
-  const cur={...(progress[me]||{})};if(v)cur[n]=v;else delete cur[n];progress[me]=cur;renderAll();
-  const w=v?setDoc(ref,{s:{[k]:{a:v.a||'',t:v.t||'',d:v.d||'',w:v.w||[],ts:v.ts||Date.now()}},upd:serverTimestamp()},{merge:true})
-           :updateDoc(ref,{['s.'+k]:deleteField(),upd:serverTimestamp()});
-  w.catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'));
+  const cur={...(progress[me]||{})};if(arr.length)cur[n]=sortV(arr);else delete cur[n];progress[me]=cur;renderAll();
+  const data=arr.length?{['s.'+k]:{v:arr.map(cleanV)},upd:serverTimestamp()}:{['s.'+k]:deleteField(),upd:serverTimestamp()};
+  updateDoc(ref,data).catch(e=>{
+    if(e.code==='not-found'&&arr.length)return setDoc(ref,{s:{[k]:{v:arr.map(cleanV)}},upd:serverTimestamp()},{merge:true});
+    setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')');
+  }).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'));
 }
-$('#tog').onclick=()=>{const n=sel,s=st();if(s[n]){const old=s[n];setV(n,null);toast(n+' wieder offen',()=>setV(n,old))}else setV(n,{a:'',t:'',d:today(),w:[],ts:Date.now()})};
-$('#chips').onclick=e=>{if(e.target.dataset.more){chipsOpen=e.target.dataset.more==='1';renderSheet();return}const a=e.target.dataset.a;if(!a||!mine())return;const v={...(st()[sel]||{t:'',d:today(),w:[],ts:Date.now()})};v.a=v.a===a?'':a;setV(sel,v)};
-$('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v={...(st()[sel]||{a:'',t:'',d:today(),ts:Date.now()})};const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);v.w=[...w];setV(sel,v)};
-let nt;$('#snote').oninput=e=>{const n=sel,t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>{const v={...(st()[n]||{a:'',d:today(),w:[],ts:Date.now()})};v.t=t;setV(n,v)},500)};
-$('#sdmode').onchange=e=>{if(!mine())return;const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};const m=e.target.value,cur=String(v.d||'');
-  v.d=m==='none'?'':m==='year'?(cur?cur.slice(0,4):String(new Date().getFullYear())):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today());setV(sel,v)};
-$('#syear').onchange=e=>{if(!mine())return;const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};v.d=String(y);setV(sel,v)};
-$('#sdate').onchange=e=>{const v={...(st()[sel]||{a:'',t:'',w:[],ts:Date.now()})};v.d=e.target.value;setV(sel,v)};
+function patchV(patch){if(!mine())return;const n=sel,v=curV();if(!v)return;saveVisits(n,vs(me,n).map(x=>x.id===v.id?{...x,...patch}:x))}
+function addVisit(){const v={id:newId(),a:'',t:'',d:today(),w:[],ts:Date.now()};selV=v.id;saveVisits(sel,[...vs(me,sel),v])}
+$('#tog').onclick=()=>{if(!mine()||vs(me,sel).length)return;addVisit()};
+$('#vadd').onclick=()=>{if(mine())addVisit()};
+$('#vdel').onclick=()=>{if(!mine())return;const n=sel,v=curV();if(!v)return;const old=vs(me,n);selV=null;saveVisits(n,old.filter(x=>x.id!==v.id));
+  toast(old.length>1?'Besuch gelöscht':n+' wieder offen',()=>{selV=v.id;saveVisits(n,old)})};
+$('#vlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;selV=b.dataset.v;renderSheet()};
+$('#chips').onclick=e=>{if(e.target.dataset.more){chipsOpen=e.target.dataset.more==='1';renderSheet();return}const a=e.target.dataset.a;if(!a||!mine())return;const v=curV();if(!v)return;patchV({a:v.a===a?'':a})};
+$('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v=curV();if(!v)return;const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);patchV({w:[...w]})};
+let nt;$('#snote').oninput=e=>{const t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>patchV({t}),500)};
+$('#sdmode').onchange=e=>{const v=curV();if(!v||!mine())return;const m=e.target.value,cur=String(v.d||'');
+  patchV({d:m==='none'?'':m==='year'?(cur?cur.slice(0,4):String(new Date().getFullYear())):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today())})};
+$('#syear').onchange=e=>{const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}patchV({d:String(y)})};
+$('#sdate').onchange=e=>{if(e.target.value)patchV({d:e.target.value})};
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#toast').classList.add('show');$('#tundo').style.display=undo?'':'none';$('#tundo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('show')};clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 
 /* ---------- Wo bin ich? ---------- */
@@ -523,13 +551,13 @@ function visitInfo(v){
 }
 function renderFeed(){
   const items=[];
-  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid]){const v=progress[uid][n];items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
+  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid])for(const v of progress[uid][n]){items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
   items.sort((a,b)=>b.key-a.key);
   $('#feed').innerHTML=items.slice(0,15).map(x=>{
     const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
     const det=[visitInfo(x.v),actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t].filter(Boolean).join(' · ');
-    const fv=firstOf(x.n),first=fv&&fv.uid===x.uid;
-    return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> abgehakt${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`}).join('')||'<p class="empty">Noch keine Einträge.</p>';
+    const fv=firstOf(x.n),first=fv&&fv.uid===x.uid&&fv.id===x.v.id,again=vs(x.uid,x.n)[0].id!==x.v.id;
+    return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> ${again?'wieder besucht':'abgehakt'}${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`}).join('')||'<p class="empty">Noch keine Einträge.</p>';
 }
 $('#feed').onclick=e=>{const b=e.target.closest('.fe');if(!b)return;view(b.dataset.u);openSheet(b.dataset.n);if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 function renderStats(){
@@ -542,8 +570,8 @@ function renderList(){
   const html=BZ.map(b=>{
     const items=D.f.filter(f=>f.b===b&&(!q||f.n.toLowerCase().includes(q))&&(filter==='all'||(filter==='done')===!!s[f.n]));
     if(!items.length)return'';
-    return `<div class="grp"><h3>${b}</h3>`+items.map(f=>{const v=s[f.n];
-      const sub=v?[actL(v.a),(v.w||[]).filter(id=>members[id]).length?'mit '+(v.w||[]).filter(id=>members[id]).map(nameOf).join(', '):'',v.t,fmtD(v.d)].filter(Boolean).join(' · '):(f.d?'':'Insel, nicht auf der Karte');
+    return `<div class="grp"><h3>${b}</h3>`+items.map(f=>{const a=s[f.n]||[],v=latest(a);
+      const sub=v?[actL(v.a),(v.w||[]).filter(id=>members[id]).length?'mit '+(v.w||[]).filter(id=>members[id]).map(nameOf).join(', '):'',v.t,fmtD(v.d),a.length>1?a.length+' Besuche':''].filter(Boolean).join(' · '):(f.d?'':'Insel, nicht auf der Karte');
       return `<button class="it${v?' done':''}" data-n="${esc(f.n)}"><span class="ck">${v?'✓':''}</span><span><span class="nm">${esc(f.n)}</span>${sub?`<span class="nt">${esc(sub)}</span>`:''}</span></button>`}).join('')+'</div>';
   }).join('');
   $('#list').innerHTML=html||'<p class="empty">Nichts gefunden.</p>';
@@ -627,7 +655,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
-      snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k];if(n&&s[k])o[n]={a:String(s[k].a||''),t:String(s[k].t||''),d:String(s[k].d||''),w:Array.isArray(s[k].w)?s[k].w.filter(x=>typeof x==='string').slice(0,20):[],ts:typeof s[k].ts==='number'?s[k].ts:0}}p[d.id]=o});
+      snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o});
       progress=p;renderAll();
       setStore(snap.metadata.hasPendingWrites?'Wird abgeglichen …':snap.metadata.fromCache?'Offline – wird abgeglichen, sobald Netz da ist':'Abgeglichen auf allen Geräten');
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
@@ -649,7 +677,7 @@ $('#imp').onchange=async e=>{
     const t=await f.text();
     const m=t.match(/<script id="saved" type="application\/json">([\s\S]*?)<\/script>/);
     const s=(JSON.parse(m?m[1]:t).s)||{},have=progress[me]||{},add={};
-    for(const n in s)if(byN[n]&&!have[n]&&s[n])add[slug(n)]={a:String(s[n].a||''),t:String(s[n].t||''),d:String(s[n].d||'')};
+    for(const n in s){if(!byN[n]||have[n]||!s[n])continue;const raw=Array.isArray(s[n])?s[n]:Array.isArray(s[n].v)?s[n].v:[s[n]];const arr=raw.filter(x=>x&&typeof x==='object').map(cleanV);if(arr.length)add[slug(n)]={v:arr}}
     const k=Object.keys(add).length;
     if(!k){$('#bkmsg').textContent='Keine neuen Stadtteile in der Datei.';return}
     await setDoc(doc(db,'progress',me),{s:add,upd:serverTimestamp()},{merge:true});
