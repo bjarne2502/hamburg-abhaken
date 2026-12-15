@@ -393,7 +393,7 @@ function fit(){
   if(W/H>r){vb.w=W;vb.h=W/r}else{vb.h=H;vb.w=H*r}
   vb.x=-pad-(vb.w-W)/2;vb.y=-pad-(vb.h-H)/2;full={...vb};applyVb();
 }
-function zoomAt(f,cx,cy){const nw=vb.w*f;if(nw<full.w/10||nw>full.w*1.2)return;vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.w=nw;vb.h*=f;applyVb()}
+function zoomAt(f,cx,cy){const nw=vb.w*f;if(nw<full.w/16||nw>full.w*1.2)return;vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.w=nw;vb.h*=f;applyVb()}
 function toSvg(px,py){const r=svg.getBoundingClientRect();return[vb.x+(px-r.left)/r.width*vb.w,vb.y+(py-r.top)/r.height*vb.h]}
 function focusOn(n){
   const p=gS.querySelector(`[data-n="${CSS.escape(n)}"]`);if(!p)return;
