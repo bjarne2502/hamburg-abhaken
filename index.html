@@ -300,7 +300,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtD=s=>{if(!s)return'';s=String(s);if(/^\d{4}$/.test(s))return s;const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
 const ACT_GROUPS=[
   ['Essen & Trinken',[['Essen'],['Kneipe/Bar'],['Bäcker/Kiosk'],['Eis'],['Kaffee'],['Markt']]],
-  ['Kultur & Freizeit',[['Fußballspiel'],['Konzert'],['Museum/Ausstellung'],['Kino/Theater'],['Kultur'],['Sightseeing'],['Party'],['Shopping']]],
+  ['Kultur & Freizeit',[['Fußballspiel'],['Sportevent','Anderes Sportevent'],['Konzert'],['Museum/Ausstellung'],['Kino/Theater'],['Kultur'],['Sightseeing'],['Party'],['Shopping']]],
   ['Bewegung & Draußen',[['Sport','Sport (aktiv)'],['Laufen'],['Radtour'],['Spaziergang'],['Park/Natur'],['Baden/Strand'],['Wasser']]],
   ['Leben',[['Freunde besuchen'],['Gewohnt'],['Arbeit/Uni'],['Sonstiges']]]];
 const ACT_LABEL={};ACT_GROUPS.forEach(([,l])=>l.forEach(([v,lab])=>ACT_LABEL[v]=lab||v));
