@@ -66,7 +66,7 @@ h1{font-size:clamp(34px,7vw,52px)}
     </div>
     <div class="score"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
   </div>
-  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div><div class="cmprow"><button class="cmpb" id="shareBtn" hidden>Bild teilen</button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
+  <div class="wrap"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div><div class="people" id="people"></div><div class="cmprow"><button class="cmpb" id="shareBtn" hidden>Bild teilen</button><button class="cmpb" id="animBtn" hidden>Zeitraffer</button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
 </header>
 
 <style>
@@ -93,6 +93,10 @@ h1{font-size:clamp(34px,7vw,52px)}
 @media (hover:hover){#map path:hover{fill:var(--openh)}#map path.done:hover{fill:var(--done);opacity:.85}}
 #map text{font-family:Inter,sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--open);stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 #map text.done{fill:#fff;stroke:var(--done)}
+.animov{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 2px 10px #0002;z-index:2}
+.animov b{display:block;font:700 30px/1 "Barlow Condensed",Inter,sans-serif;color:var(--done)}
+.animov span{font-size:14px;color:var(--mute)}
+.animov button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .mapbox.fs{position:fixed;inset:0;z-index:45;border:0;background:var(--card)}
 .mapbox.fs #map{height:100dvh;height:100vh;height:100dvh}
 .mapbox.fs .ctl{top:max(12px,env(safe-area-inset-top))}
@@ -111,6 +115,7 @@ body.nofl{overflow:hidden}
   <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g></svg>
   <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button><button id="zfs" aria-label="Vollbild" title="Vollbild"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button></div>
   <div class="hint" id="hint">Stadtteil antippen · ziehen &amp; zoomen</div>
+  <div class="animov" id="animOv" hidden><div><b id="animD"></b><span id="animN"></span></div><button id="animStop">Stopp</button></div>
   <button class="loc" id="locate">Wo bin ich?</button>
 </section>
 
@@ -564,9 +569,9 @@ let cmp=false;
 const cmpOn=()=>cmp&&me&&viewing&&viewing!==me&&members[me];
 $('#cmpBtn').onclick=()=>{cmp=!cmp;renderAll()};
 function renderMap(){
-  const s=st();
+  const s=anim?anim.s:st();
   document.documentElement.style.setProperty('--done',okColor(members[viewing]&&members[viewing].color));
-  const c=cmpOn(),m=progress[me]||{},myc=okColor(members[me]&&members[me].color),thc=okColor(members[viewing]&&members[viewing].color);
+  const c=!anim&&cmpOn(),m=progress[me]||{},myc=okColor(members[me]&&members[me].color),thc=okColor(members[viewing]&&members[viewing].color);
   if(c){document.documentElement.style.setProperty('--mine',myc);$('#pA').setAttribute('fill',myc);$('#pB').setAttribute('fill',thc)}
   for(const p of gS.children){const n=p.dataset.n,t=!!s[n],o=c&&!!m[n];p.classList.toggle('done',t&&!o);p.classList.toggle('mine',o&&!t);p.classList.toggle('both',t&&o);p.classList.toggle('sel',n===sel)}
   for(const t of gL.children){const n=t.dataset.n;t.classList.toggle('done',!!s[n]||(c&&!!m[n]))}
@@ -771,8 +776,26 @@ function renderAch(){
   const show=achAll?sorted:sorted.slice(0,ok+6);const mb=$('#achMore');mb.hidden=sorted.length<=ok+6;mb.textContent=achAll?'Weniger anzeigen':'Alle '+A.length+' Erfolge anzeigen';
   $('#ach').innerHTML=show.map(a=>`<div class="ac${a.ok?' ok':''}"><span class="ic">${a.ok?'✓':esc(a.ic)}</span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.ok?'':' · '+a.cur+'/'+a.goal}</small>${a.ok?'':`<div class="bar"><i style="width:${a.cur/a.goal*100}%"></i></div>`}</div>`).join('');
 }
+let anim=null;
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function animLabel(d){d=String(d||'');if(!d)return 'ohne Datum';if(/^\d{4}$/.test(d))return d;const[y,m]=d.split('-');return MON[+m-1]+' '+y}
+function stopAnim(){if(!anim)return;clearTimeout(anim.t);anim=null;$('#animOv').hidden=true;renderAll()}
+$('#animStop').onclick=stopAnim;
+$('#animBtn').onclick=()=>{
+  if(anim){stopAnim();return}
+  const P=progress[viewing]||{},list=Object.keys(P).map(n=>({n,v:P[n][0]})).sort((a,b)=>vkey(a.v)<vkey(b.v)?-1:1);
+  if(!list.length)return;
+  closeSheet();fit();svg.scrollIntoView({behavior:'smooth',block:'start'});
+  anim={s:{},i:0,t:0};$('#animOv').hidden=false;$('#animD').textContent='Los geht’s';$('#animN').textContent='0 von 104';renderMap();
+  const step=Math.max(120,Math.min(700,15000/list.length));
+  const tick=()=>{if(!anim)return;
+    if(anim.i>=list.length){anim.t=setTimeout(stopAnim,2500);return}
+    const x=list[anim.i++];anim.s[x.n]=true;$('#animD').textContent=animLabel(x.v.d);$('#animN').textContent=anim.i+' von 104 · '+x.n;renderMap();
+    anim.t=setTimeout(tick,step)};
+  anim.t=setTimeout(tick,800);
+};
 $('#achMore').onclick=()=>{achAll=!achAll;renderAch()};
-function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderSheet()}
+function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
