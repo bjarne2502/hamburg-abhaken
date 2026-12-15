@@ -161,9 +161,14 @@ body.nofl{overflow:hidden}
 .bdg.lo{background:var(--bg);color:var(--ink);border:1px solid var(--ink)}
 .wb .bdg{margin-left:4px;padding:0 4px}
 .prq{font-size:12.5px;color:var(--mute);margin-top:8px}
-.first{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.first{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
 .first b{color:var(--ink)}
 .first:empty{display:none}
+.whov{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.whov>span{flex-basis:100%;color:var(--mute)}
+.whov button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--ink)}
+.whov button i{width:10px;height:10px;border-radius:50%}
+.whov button small{color:var(--mute);font-size:12.5px}
 .chips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 select.inp{appearance:auto}
@@ -176,6 +181,7 @@ select.inp{appearance:auto}
   <div class="in">
     <div class="shead"><div><h2 id="sname"></h2><div id="sbez"></div></div><button class="x" id="sclose" aria-label="Schließen">✕</button></div>
     <button id="tog"></button>
+    <div class="first" id="sfirst"></div>
     <div class="chips vl" id="vlist"></div>
     <div id="sdet">
       <div class="lbl">Was wurde gemacht?</div>
@@ -190,7 +196,6 @@ select.inp{appearance:auto}
       <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
     </div>
     <div class="vact" id="vact"><button class="btn2" id="vadd">+ Weiterer Besuch</button><button class="lnk" id="vdel">Diesen Besuch löschen</button></div>
-    <div class="first" id="sfirst"></div>
     <details class="prof" id="sprof"><summary id="sprofS"></summary><div id="sprofB"></div></details>
   </div>
 </div>
@@ -592,7 +597,9 @@ function renderSheet(){
   let ft='';
   if(fv)ft=`Erstbesuch: <b>${esc(nameOf(fv.uid))}</b>${fv.d?(/^\d{4}$/.test(fv.d)?' im Jahr ':' am ')+esc(fmtD(fv.d)):''}`;
   if(cmpOn()){const a=vs(me,sel),b=vs(viewing,sel);ft+=(ft?'<br>':'')+`Du: ${a.length?'✓ '+a.length+'×':'offen'} · ${esc(nameOf(viewing))}: ${b.length?'✓ '+b.length+'×':'offen'}`}
-  $('#sfirst').innerHTML=ft;
+  const who=Object.keys(members).filter(uid=>vs(uid,sel).length).sort((a,b)=>vkey(vs(a,sel)[0])<vkey(vs(b,sel)[0])?-1:1);
+  const wl=who.length?`<div class="whov"><span>Schon hier gewesen:</span>${who.map(uid=>{const a=vs(uid,sel),d=a[0].d;return `<button data-u="${esc(uid)}"><i style="background:${okColor(members[uid].color)}"></i>${esc(members[uid].name)}${uid===me?' (du)':''}<small>${a.length>1?a.length+'× · ':''}${d?(/^\d{4}$/.test(d)?d:fmtD(d)):'ohne Datum'}</small></button>`}).join('')}</div>`:(Object.keys(members).length?'<div class="whov"><span>Noch niemand aus der Gruppe war hier.</span></div>':'');
+  $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'');
   renderProf(sel);
 }
 const nf=(v,d=0)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -1055,6 +1062,7 @@ $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');
   const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
 function renderAll(){$('#shareBtn').hidden=!(viewing&&members[viewing]);$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderChron();renderAch();renderList();renderVgl();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
+$('#sfirst').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#q').oninput=renderList;
