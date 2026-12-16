@@ -138,7 +138,7 @@ body.nofl{overflow:hidden}
 </section>
 
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:78vh;overflow:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:62vh;overflow:auto}
 #sheet.open{transform:none}
 #sheet .in{max-width:640px;margin:0 auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .shead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -173,8 +173,8 @@ body.nofl{overflow:hidden}
 .wb .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
 .wb b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .bdg{display:inline-block;font-style:normal;font-size:11.5px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:9px;margin-left:6px;vertical-align:1px;white-space:nowrap}
-.bdg.hi{background:var(--ink);color:var(--onink)}
-.bdg.lo{background:var(--bg);color:var(--ink);border:1px solid var(--ink)}
+.bdg.up{background:var(--ink);color:var(--onink)}
+.bdg.dn{background:var(--bg);color:var(--ink);border:1px solid var(--ink)}
 .wb .bdg{margin-left:4px;padding:0 4px}
 .prq{font-size:12.5px;color:var(--mute);margin-top:8px}
 .first{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
@@ -380,7 +380,7 @@ section.ls{padding:24px 0 24px}
 #map #hlp svg{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 #map #hlp g{cursor:pointer}
 #map #hlp svg *{fill:none!important;stroke:inherit!important;stroke-width:1.8!important;vector-effect:none!important;opacity:1!important}
-#hsheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:78vh;overflow:auto}
+#hsheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 30px #0003;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .25s;max-height:62vh;overflow:auto}
 #hsheet.open{transform:none}
 #hsheet .in{max-width:640px;margin:0 auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .hshead{display:flex;gap:14px;align-items:center}
@@ -796,7 +796,7 @@ function renderProf(n){
   const rows=[];
   const LK={'Einwohner':[['e'],['ch','Wachstum']],'Fläche':[['dens','Dichte']],'Unter 18 Jahre':[['u18']],'65 Jahre und älter':[['a65']],'Ausländeranteil':[['aus']],'Mit Migrationshintergrund':[['mig']],'Ø Haushaltsgröße':[['hg']],'Einpersonenhaushalte':[['ep']],'Wohnfläche pro Kopf':[['wfl']],'Einkommen je Steuerpflichtigen':[['inc']],'Arbeitslosenanteil':[['al']],'Private Pkw je 1.000 Einw.':[['pkw']],'Elektroautos':[['evk','je Einw.']],'Versorgung':[['arzk','Ärzte je Einw.']]};
   const ext=(k,nm)=>{const m=MET.find(x=>x.k===k);if(!m)return '';const S=statOf(m),v=mval(m,n);if(v==null||S.groups.length<2||S.min===S.max)return '';const pre=nm?nm+': ':'';
-    return v>=S.max?`<em class="bdg hi">▲ ${pre}Höchster Wert in HH</em>`:v<=S.min?`<em class="bdg lo">▼ ${pre}Niedrigster Wert in HH</em>`:''};
+    return v>=S.max?`<em class="bdg up">▲ ${pre}Höchster Wert in HH</em>`:v<=S.min?`<em class="bdg dn">▼ ${pre}Niedrigster Wert in HH</em>`:''};
   const row=(l,v,hint)=>rows.push(`<div class="pr"><span>${l}${(LK[l]||[]).map(([k,nm])=>ext(k,nm)).join('')}</span><b>${v}</b>${hint?`<small>${hint}</small>`:''}</div>`);
   const head=t=>rows.push(`<div class="ph">${t}</div>`);
   head('Bevölkerung');
@@ -822,7 +822,7 @@ function renderProf(n){
   const W=P.wahl&&P.wahl.s[n];
   if(W){head('Bürgerschaftswahl 2025');
     const mx=Math.max(...W.p,...P.wahl.hh.p);
-    rows.push(P.wahl.parties.map((pt,i)=>`<div class="wb"><span>${esc(pt)}${(b=>b?`<em class="bdg ${b.includes('▲')?'hi':'lo'}" title="${b.includes('▲')?'Höchster':'Niedrigster'} Wert in HH">${b.includes('▲')?'▲':'▼'}</em>`:'')(ext('p'+i))}</span><div class="bar"><i style="width:${W.p[i]/mx*100}%"></i><s style="left:${P.wahl.hh.p[i]/mx*100}%"></s></div><b>${nf(W.p[i],1)} %</b></div>`).join(''));
+    rows.push(P.wahl.parties.map((pt,i)=>`<div class="wb"><span>${esc(pt)}${(b=>b?`<em class="bdg ${b.includes('▲')?'up':'dn'}" title="${b.includes('▲')?'Höchster':'Niedrigster'} Wert in HH">${b.includes('▲')?'▲':'▼'}</em>`:'')(ext('p'+i))}</span><div class="bar"><i style="width:${W.p[i]/mx*100}%"></i><s style="left:${P.wahl.hh.p[i]/mx*100}%"></s></div><b>${nf(W.p[i],1)} %</b></div>`).join(''));
     rows.push(`<div class="pr" style="border:0"><span>Wahlbeteiligung${ext('wb')}</span><b>${nf(W.wb,1)} %</b><small>${W.c?'Gemeinsam ausgezählt: '+esc(W.c)+' · ':''}Strich = Hamburg gesamt · Hamburg Beteiligung ${nf(P.wahl.hh.wb,1)} %</small></div>`)}
   const sim=similar(n);
   const top=vgOn()?vgSheetLine(n):'';
