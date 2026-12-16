@@ -399,7 +399,7 @@ section.ls{padding:24px 0 24px}
   <p id="hsT" style="margin:14px 0 0;font-size:15.5px;line-height:1.5"></p>
   <button id="hsTog"></button>
   <label id="hsAlsoBox" style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px;font-size:15px;min-height:40px"><input type="checkbox" id="hsAlso" style="width:22px;height:22px;accent-color:var(--done)"><span id="hsAlsoL"></span></label>
-  <div id="hsDateBox"><div class="lbl">Datum</div><input class="inp" id="hstxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="hshint"></div></div>
+  <div id="hsDateBox"><div class="lbl">Datum</div><input class="inp" id="hstxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="hshint"></div><div id="hsWithBox"><div class="lbl">Mit wem?</div><div class="chips" id="hsWith"></div></div></div>
   <div class="whov" id="hsWho" style="margin-top:14px"></div>
 </div></div>
 <section class="blk abonly"><div class="wrap">
@@ -945,7 +945,7 @@ function renderFeed(){
   for(const uid in hlv){if(!members[uid])continue;for(const x of HL){const v=hlv[uid][x.k];if(v)items.push({uid,hl:x,v,key:(v.ts>1e11?v.ts:0)||Date.parse((v.d||'1970-01-01')+'T12:00:00')})}}
   items.sort((a,b)=>b.key-a.key);
   const feHtml=x=>{
-    if(x.hl){const d=String(x.v.d||''),vt=x.v.ts>1e11?x.v:{d};const inf=[x.hl.s,d&&x.v.ts>1e11&&d!==ymd(new Date(x.v.ts))?'am '+fmtD(d):''].filter(Boolean).join(' · ');
+    if(x.hl){const d=String(x.v.d||''),vt=x.v.ts>1e11?x.v:{d};const hw=(x.v.w||[]).filter(id=>members[id]).map(nameOf);const inf=[x.hl.s,d&&x.v.ts>1e11&&d!==ymd(new Date(x.v.ts))?(/^\d{4}-\d\d-\d\d$/.test(d)?'am ':'')+fmtD(d):'',hw.length?'mit '+hw.join(', '):''].filter(Boolean).join(' · ');
       return `<button class="fe" data-u="${esc(x.uid)}" data-h="${x.hl.k}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat das Highlight <b>${esc(x.hl.n)}</b> abgehakt</span><time>${esc(ago(vt))}</time><small>★ ${esc(inf)}</small></button>`}
     const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
     const det=[visitInfo(x.v),actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t,x.v.p?'📷':''].filter(Boolean).join(' · ');
@@ -1301,7 +1301,7 @@ let colFixed=false,hlv={},hsel=null,hsAlsoFor=null;
 const hOf=uid=>hlv[uid]||{};
 const hCount=uid=>HL.filter(x=>hOf(uid)[x.k]).length;
 function saveHl(k,val){if(!me||!db)return;const cur={...hOf(me)};if(val)cur[k]=val;else delete cur[k];hlv[me]=cur;renderAll();renderHSheet();
-  const ref=doc(db,'progress',me),data={['h.'+k]:val?{d:String(val.d||''),ts:val.ts}:deleteField(),upd:serverTimestamp()};
+  const ref=doc(db,'progress',me),data={['h.'+k]:val?{d:String(val.d||''),ts:val.ts,w:(val.w||[]).filter(x=>typeof x==='string').slice(0,20)}:deleteField(),upd:serverTimestamp()};
   updateDoc(ref,data).catch(e=>{if(e.code==='not-found'&&val)return setDoc(ref,{h:{[k]:val},upd:serverTimestamp()},{merge:true});setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')')}).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'))}
 function renderHl(){
   const H=hOf(viewing),c=hCount(viewing);
@@ -1316,6 +1316,8 @@ function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)ret
   $('#hsIc').innerHTML=hIc(x.k);$('#hsN').textContent=x.n;$('#hsT').textContent=x.t||'';$('#hsS').innerHTML=`<button class="lnk" data-go="${esc(x.s)}" style="min-height:0;padding:0">${esc(x.s)}</button>`;
   const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
   $('#hsDateBox').style.display=v?'':'none';
+  {const others=Object.keys(members).filter(id=>id!==viewing),ws=new Set(v&&v.w||[]),shown=own?others:others.filter(id=>ws.has(id));$('#hsWithBox').style.display=v&&shown.length?'':'none';
+   $('#hsWith').innerHTML=shown.map(id=>`<button data-u="${esc(id)}" class="${ws.has(id)?'on':''}" ${own?'':'disabled'}><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}</button>`).join('')}
   const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
   if(!v&&hsAlsoFor!==x.k){hsAlsoFor=x.k;$('#hsAlso').checked=!sv.length}
   $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';if(document.activeElement!==$('#hstxt')){$('#hstxt').value=v?dShow(v.d):'';$('#hshint').textContent='';$('#hshint').classList.remove('err')}$('#hstxt').disabled=!own;
@@ -1336,6 +1338,7 @@ $('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(
     if($('#hsAlso').checked&&x){saveVisits(x.s,[...vs(me,x.s),{id:newId(),a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
 const hsSet=d=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d})};
 dateField($('#hstxt'),$('#hshint'),hsSet);
+$('#hsWith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!hsel||!mine())return;const v=hOf(me)[hsel];if(!v)return;const s=new Set(v.w||[]);s.has(b.dataset.u)?s.delete(b.dataset.u):s.add(b.dataset.u);saveHl(hsel,{...v,w:[...s]})};
 $('#hsS').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeHl();openSheet(b.dataset.go);focusOn(b.dataset.go)}};
 $('#hsWho').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 let hlPts=null;
@@ -1486,7 +1489,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
-      const hq={},lq={};snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0,...(x.p?{p:1}:{})}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o;const hh=(d.data()||{}).h||{},ho={};for(const x of HL){const v=hh[x.k];if(v&&typeof v==='object')ho[x.k]={d:String(v.d||''),ts:typeof v.ts==='number'?v.ts:0}}hq[d.id]=ho;const ll=(d.data()||{}).l||{},lo={};for(const k in ll)if(/^[A-Za-z0-9_]{1,200}$/.test(k))lo[k]=1;lq[d.id]=lo});
+      const hq={},lq={};snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0,...(x.p?{p:1}:{})}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o;const hh=(d.data()||{}).h||{},ho={};for(const x of HL){const v=hh[x.k];if(v&&typeof v==='object')ho[x.k]={d:String(v.d||''),ts:typeof v.ts==='number'?v.ts:0,w:Array.isArray(v.w)?v.w.filter(y=>typeof y==='string').slice(0,20):[]}}hq[d.id]=ho;const ll=(d.data()||{}).l||{},lo={};for(const k in ll)if(/^[A-Za-z0-9_]{1,200}$/.test(k))lo[k]=1;lq[d.id]=lo});
       progress=p;hlv=hq;likes=lq;renderAll();
       setStore(snap.metadata.hasPendingWrites?'Wird abgeglichen …':snap.metadata.fromCache?'Offline – wird abgeglichen, sobald Netz da ist':'Abgeglichen auf allen Geräten');
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
