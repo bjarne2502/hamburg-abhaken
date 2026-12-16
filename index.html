@@ -1555,7 +1555,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
   db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
   $('#gGoogle').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(gErr);
   let gMode='in';
-  const gStep=(n,mode)=>{if(mode)gMode=mode;const nw=gMode==='new';
+  const gStep=(n,mode,keepPw)=>{if(mode)gMode=mode;const nw=gMode==='new';
     ['gS0','gS1','gS2'].forEach((id,k)=>$('#'+id).hidden=k!==n);$('#gerr').textContent='';
     $('#gT1').textContent=nw?'Neues Konto · Schritt 1 von 2':'Mit E-Mail anmelden';
     $('#gT2').textContent=nw?'Neues Konto · Schritt 2 von 2':'Passwort eingeben';
@@ -1563,7 +1563,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     $('#gPw').autocomplete=nw?'new-password':'current-password';
     $('#gGo').textContent=nw?'Konto erstellen':'Anmelden';$('#gReset').hidden=nw;
     if(n===1)setTimeout(()=>$('#gMail').focus(),50);
-    if(n===2){$('#gMailShow').textContent=mailV();$('#gPw').value='';setTimeout(()=>$('#gPw').focus(),50)}};
+    if(n===2){$('#gMailShow').textContent=mailV();if(!keepPw)$('#gPw').value='';setTimeout(()=>$('#gPw').focus(),50)}};
   gStepReset=()=>gStep(0);
   $('#gToIn').onclick=()=>gStep(1,'in');$('#gToNew').onclick=()=>gStep(1,'new');
   $('#gBack1').onclick=()=>gStep(0);$('#gBack2').onclick=$('#gEdit').onclick=()=>gStep(1);
@@ -1577,7 +1577,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     if(gMode==='new'&&pw.length<6){$('#gerr').textContent='Das Passwort braucht mindestens 6 Zeichen.';return}
     $('#gerr').textContent='';$('#gGo').disabled=true;
     (gMode==='new'?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,mailV(),pw)
-      .catch(e=>{const c=e&&e.code;if(c==='auth/invalid-email')gStep(1);if(c==='auth/email-already-in-use'){gStep(2,'in');$('#gerr').textContent='Für diese E-Mail gibt es schon ein Konto. Gib hier dein Passwort ein, um dich anzumelden.';return}gErr(e)}).finally(()=>{$('#gGo').disabled=false})};
+      .catch(e=>{const c=e&&e.code;if(c==='auth/invalid-email')gStep(1);if(gMode==='in'&&(c==='auth/invalid-credential'||c==='auth/user-not-found'||c==='auth/wrong-password')){const E=$('#gerr');E.innerHTML='E-Mail oder Passwort stimmt nicht.<br>Noch kein Konto mit dieser E-Mail? Dann zuerst eins erstellen.<br><button class="btn" id="gSwNew" style="margin-top:10px">Neues Konto mit dieser E-Mail erstellen</button>';$('#gSwNew').onclick=()=>{gStep(2,'new',true);$('#gerr').textContent='Prüfe das Passwort (mind. 6 Zeichen) und tippe auf „Konto erstellen“.'};return}if(c==='auth/email-already-in-use'){gStep(2,'in');$('#gerr').textContent='Für diese E-Mail gibt es schon ein Konto. Gib hier dein Passwort ein, um dich anzumelden.';return}gErr(e)}).finally(()=>{$('#gGo').disabled=false})};
   $('#gGo').onclick=go;$('#gPw').onkeydown=e=>{if(e.key==='Enter')go()};
   $('#gReset').onclick=()=>{const m=mailV();
     sendPasswordResetEmail(auth,m).then(()=>{$('#gerr').textContent='Mail zum Zurücksetzen ist an '+m+' unterwegs.'}).catch(gErr)};
