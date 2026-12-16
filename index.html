@@ -1258,7 +1258,7 @@ $('#vgRk').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;openShe
 $('#vgSel').onchange=e=>{const s=e.target.closest('select');if(!s)return;dirSel[+s.dataset.i]=s.value||null;renderDir()};
 $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openSheet(g.dataset.go);focusOn(g.dataset.go);return}
   const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
-const INTRO_V=2;let introShown=false;
+const INTRO_V=3;let introShown=false;
 const INTRO=[
  ['Willkommen!','<p>Das Ziel: in <b>allen 104 Hamburger Stadtteilen</b> einmal etwas gemacht haben – Döner, Eis, Spaziergang, Fußballspiel. Wie Länderpunkte, nur für Hamburg.</p><p>Ihr spielt als Gruppe: Jede Person hat ihre eigene Karte, und alle sehen den Fortschritt der anderen.</p>'],
  ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
