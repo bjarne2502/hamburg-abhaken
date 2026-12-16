@@ -516,6 +516,11 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 #gate .or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:22px 0 4px}
 #gate .or::before,#gate .or::after{content:"";flex:1;height:1px;background:var(--line)}
 #gate .link{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:14px;min-height:44px;padding:0}
+#gate .gstep{font-weight:600;font-size:18px;margin:18px 0 0}
+#gate .gmail{color:var(--mute);font-size:14.5px;margin:6px 0 0;word-break:break-all}
+#gate .gmail .link{min-height:0;font-size:14.5px}
+#gate .gshow{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--mute);margin-top:10px}
+#gate #gS1 .link,#gate #gS2 .link{display:block}
 #gerr{color:var(--red);font-size:14px;margin-top:12px;min-height:1.5em}
 </style>
 <div id="gate">
@@ -523,14 +528,30 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
     <h1>Hamburg abhaken</h1>
     <p class="sub" id="gsub"></p>
     <div id="gLogin" hidden>
-      <button class="btn pri" id="gGoogle">Mit Google anmelden</button>
-      <p id="gIosHint" class="sub" style="font-size:13.5px;margin:8px 0 0" hidden>Tipp: In der Startbildschirm-App auf dem iPhone klappt die Anmeldung mit E-Mail und Passwort am zuverlässigsten.</p>
-      <div class="or">oder mit E-Mail</div>
-      <input class="inp" id="gMail" type="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" placeholder="E-Mail" aria-label="E-Mail" style="margin-top:12px">
-      <input class="inp" id="gPw" type="password" autocomplete="current-password" placeholder="Passwort (mind. 6 Zeichen)" aria-label="Passwort" style="margin-top:10px">
-      <button class="btn" id="gIn">Anmelden</button>
-      <button class="btn" id="gNew">Neues Konto erstellen</button>
-      <button class="link" id="gReset">Passwort vergessen?</button>
+      <div id="gS0">
+        <button class="btn pri" id="gGoogle">Mit Google anmelden</button>
+        <p id="gIosHint" class="sub" style="font-size:13.5px;margin:8px 0 0" hidden>Tipp: In der Startbildschirm-App auf dem iPhone klappt die Anmeldung mit E-Mail und Passwort am zuverlässigsten.</p>
+        <div class="or">oder mit E-Mail</div>
+        <button class="btn" id="gToIn">Mit E-Mail anmelden</button>
+        <button class="btn" id="gToNew">Neues Konto erstellen</button>
+      </div>
+      <div id="gS1" hidden>
+        <p class="gstep" id="gT1"></p>
+        <label class="lbl" for="gMail">E-Mail-Adresse</label>
+        <input class="inp" id="gMail" type="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" placeholder="name@beispiel.de">
+        <button class="btn pri" id="gNext">Weiter</button>
+        <button class="link" id="gBack1">Zurück</button>
+      </div>
+      <div id="gS2" hidden>
+        <p class="gstep" id="gT2"></p>
+        <p class="gmail"><span id="gMailShow"></span> · <button class="link" id="gEdit">ändern</button></p>
+        <label class="lbl" for="gPw" id="gPwL">Passwort</label>
+        <input class="inp" id="gPw" type="password" enterkeyhint="go" placeholder="mind. 6 Zeichen">
+        <label class="gshow"><input type="checkbox" id="gPwShow"> Passwort anzeigen</label>
+        <button class="btn pri" id="gGo"></button>
+        <button class="link" id="gReset">Passwort vergessen?</button>
+        <button class="link" id="gBack2">Zurück</button>
+      </div>
     </div>
     <div id="gJoin" hidden>
       <div class="lbl">Dein Name</div><input class="inp" id="jName" maxlength="30" placeholder="z. B. Bjarne">
@@ -1435,9 +1456,9 @@ function swClick(el){el.onclick=e=>{const c=e.target.dataset.c;if(!c)return;el.d
 swatches($('#jCol'),COLORS[0]);swClick($('#jCol'));swClick($('#pcol'));
 
 /* ---------- Anmeldung ---------- */
-const gate=$('#gate');
+const gate=$('#gate');let gStepReset=()=>{};
 function showGate(mode,sub){
-  gate.classList.add('show');$('#gLogin').hidden=mode!=='login';$('#gJoin').hidden=mode!=='join';
+  gate.classList.add('show');$('#gLogin').hidden=mode!=='login';if(mode==='login')gStepReset();$('#gJoin').hidden=mode!=='join';
   $('#gsub').textContent=sub||(mode==='login'?'Melde dich an, um mitzumachen.':'Fast geschafft: Wähle Name und Farbe und gib den Gruppen-Code ein.');
   $('#gerr').textContent='';
   const sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;$('#gIosHint').hidden=!(sa&&/iPhone|iPad|iPod/.test(navigator.userAgent));
@@ -1458,12 +1479,33 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
   auth=getAuth(app);
   db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
   $('#gGoogle').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(gErr);
-  const creds=()=>[mailV(),$('#gPw').value];
-  const chk=()=>{const m=mailV();$('#gMail').value=m;if(!m){$('#gerr').textContent='Bitte oben deine E-Mail eintragen.';return false}if(!/^[^@]+@[^@]+\.[^@]+$/.test(m)){$('#gerr').textContent='Die E-Mail-Adresse „'+m+'“ ist ungültig. Bitte auf Tippfehler prüfen.';return false}if(!$('#gPw').value){$('#gerr').textContent='Bitte ein Passwort eintragen (mind. 6 Zeichen).';return false}$('#gerr').textContent='';return true};
-  $('#gIn').onclick=()=>{if(chk())signInWithEmailAndPassword(auth,...creds()).catch(gErr)};
-  $('#gNew').onclick=()=>{if(chk())createUserWithEmailAndPassword(auth,...creds()).catch(gErr)};
-  $('#gReset').onclick=()=>{const m=mailV();if(!m){$('#gerr').textContent='Erst oben die E-Mail eintragen.';return}
-    sendPasswordResetEmail(auth,m).then(()=>{$('#gerr').textContent='Mail zum Zurücksetzen ist unterwegs.'}).catch(gErr)};
+  let gMode='in';
+  const gStep=(n,mode)=>{if(mode)gMode=mode;const nw=gMode==='new';
+    ['gS0','gS1','gS2'].forEach((id,k)=>$('#'+id).hidden=k!==n);$('#gerr').textContent='';
+    $('#gT1').textContent=nw?'Neues Konto · Schritt 1 von 2':'Mit E-Mail anmelden';
+    $('#gT2').textContent=nw?'Neues Konto · Schritt 2 von 2':'Passwort eingeben';
+    $('#gPwL').textContent=nw?'Wähle ein Passwort':'Passwort';
+    $('#gPw').autocomplete=nw?'new-password':'current-password';
+    $('#gGo').textContent=nw?'Konto erstellen':'Anmelden';$('#gReset').hidden=nw;
+    if(n===1)setTimeout(()=>$('#gMail').focus(),50);
+    if(n===2){$('#gMailShow').textContent=mailV();$('#gPw').value='';setTimeout(()=>$('#gPw').focus(),50)}};
+  gStepReset=()=>gStep(0);
+  $('#gToIn').onclick=()=>gStep(1,'in');$('#gToNew').onclick=()=>gStep(1,'new');
+  $('#gBack1').onclick=()=>gStep(0);$('#gBack2').onclick=$('#gEdit').onclick=()=>gStep(1);
+  const next=()=>{const m=mailV();$('#gMail').value=m;
+    if(!m){$('#gerr').textContent='Bitte deine E-Mail-Adresse eintragen.';return}
+    if(!/^[^@]+@[^@]+\.[^@]+$/.test(m)){$('#gerr').textContent='Die E-Mail-Adresse „'+m+'“ ist ungültig. Bitte auf Tippfehler prüfen.';return}
+    gStep(2)};
+  $('#gNext').onclick=next;$('#gMail').onkeydown=e=>{if(e.key==='Enter')next()};
+  $('#gPwShow').onchange=e=>{$('#gPw').type=e.target.checked?'text':'password'};
+  const go=()=>{const pw=$('#gPw').value;if(!pw){$('#gerr').textContent='Bitte ein Passwort eintragen.';return}
+    if(gMode==='new'&&pw.length<6){$('#gerr').textContent='Das Passwort braucht mindestens 6 Zeichen.';return}
+    $('#gerr').textContent='';$('#gGo').disabled=true;
+    (gMode==='new'?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,mailV(),pw)
+      .catch(e=>{const c=e&&e.code;if(c==='auth/invalid-email')gStep(1);if(c==='auth/email-already-in-use'){gStep(2,'in');$('#gerr').textContent='Für diese E-Mail gibt es schon ein Konto. Gib hier dein Passwort ein, um dich anzumelden.';return}gErr(e)}).finally(()=>{$('#gGo').disabled=false})};
+  $('#gGo').onclick=go;$('#gPw').onkeydown=e=>{if(e.key==='Enter')go()};
+  $('#gReset').onclick=()=>{const m=mailV();
+    sendPasswordResetEmail(auth,m).then(()=>{$('#gerr').textContent='Mail zum Zurücksetzen ist an '+m+' unterwegs.'}).catch(gErr)};
   $('#jOut').onclick=$('#logout').onclick=()=>signOut(auth);
   $('#pdel').onclick=async()=>{if(!me)return;
     if(!confirm('Wirklich dein Profil mit allen Stadtteilen, Besuchen und Highlights löschen? Das kann nicht rückgängig gemacht werden.'))return;
