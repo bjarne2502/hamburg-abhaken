@@ -918,7 +918,7 @@ function likeBtn(x){const k=fKey(x),who=Object.keys(likes).filter(u=>members[u]&
   if(own&&!who.length)return '';
   return `<button class="lk${mineL?' on':''}" data-lk="${esc(k)}" ${own?'disabled':''} title="${esc(who.length?'Gefällt: '+who.map(nameOf).join(', '):'Gefällt mir')}" aria-label="Gefällt mir">👍${who.length?' '+who.length:''}</button>`}
 function saveLike(k,on){if(!me||!db)return;likes[me]={...(likes[me]||{})};if(on)likes[me][k]=Date.now();else delete likes[me][k];renderFeed();
-  updateDoc(doc(db,'progress',me),{['l.'+k]:on?Date.now():deleteField()}).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'))}
+  updateDoc(doc(db,'progress',me),{['l.'+k]:on?Date.now():deleteField()}).catch(e=>{if(e.code==='not-found'&&on)return setDoc(doc(db,'progress',me),{l:{[k]:Date.now()}},{merge:true});setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')')}).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'))}
 function renderFeed(){
   const items=[];
   for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid])for(const v of progress[uid][n]){items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
@@ -1257,17 +1257,19 @@ $('#vgRk').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;openShe
 $('#vgSel').onchange=e=>{const s=e.target.closest('select');if(!s)return;dirSel[+s.dataset.i]=s.value||null;renderDir()};
 $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openSheet(g.dataset.go);focusOn(g.dataset.go);return}
   const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
+const INTRO_V=2;
 const INTRO=[
  ['Willkommen!','<p>Das Ziel: in <b>allen 104 Hamburger Stadtteilen</b> einmal etwas gemacht haben – Döner, Eis, Spaziergang, Fußballspiel. Wie Länderpunkte, nur für Hamburg.</p><p>Ihr spielt als Gruppe: Jede Person hat ihre eigene Karte, und alle sehen den Fortschritt der anderen.</p>'],
- ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
- ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li></ul>'],
+ ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
+ ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li><li>Das <b>Gruppenziel</b> zählt, wo mindestens einer von euch war. Die Rangliste gibt es gesamt und <b>fürs laufende Jahr</b>.</li><li>Gefällt dir ein Eintrag der anderen, gib ihm in den Neuigkeiten einen <b>👍</b>.</li></ul>'],
+ ['Hamburger Highlights','<p>Neben den Stadtteilen gibt es <b>30 Highlights</b> – von der Elbphilharmonie bis zum Zollenspieker Fährhaus. Tippe ein Highlight an, um es abzuhaken. Auf Wunsch zählt es gleich als Besuch im Stadtteil.</p><p>Zoomst du in die Karte, siehst du die Highlights als Symbole an ihrem Ort.</p>'],
  ['Stadtteile vergleichen','<p>Im Reiter <b>„Vergleichen“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
- ['Zum Schluss','<ul><li>Lege unten unter „Dein Profil“ deinen <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
+ ['Zum Schluss','<ul><li>Lege unten unter „Dein Profil“ deinen <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest.</li><li>Mit <b>„Bild teilen“</b> und <b>„Rückblick“</b> erstellst du Bilder deiner Karte und deines Jahres zum Verschicken.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
 let introI=0;
 function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
   $('#introD').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#introBack').style.visibility=introI?'':'hidden';$('#introNext').textContent=introI===INTRO.length-1?'Los geht’s':'Weiter';$('#introSkip').style.visibility=introI===INTRO.length-1?'hidden':''}
 function openIntro(){if($('#intro').classList.contains('show'))return;setTimeout(syncHist,0);introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
-function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhIntro','1');if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({intro:true}).catch(()=>{})}}
+function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhIntroV',String(INTRO_V));if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({introV:INTRO_V}).catch(()=>{})}}
 $('#introNext').onclick=()=>{if(introI<INTRO.length-1){introI++;renderIntro()}else closeIntro()};
 $('#introBack').onclick=()=>{if(introI){introI--;renderIntro()}};
 $('#introSkip').onclick=closeIntro;
@@ -1418,7 +1420,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
   $('#jOut').onclick=$('#logout').onclick=()=>signOut(auth);
   $('#pdel').onclick=async()=>{if(!me)return;
     if(!confirm('Wirklich dein Profil mit allen Stadtteilen, Besuchen und Highlights löschen? Das kann nicht rückgängig gemacht werden.'))return;
-    try{const u=auth.currentUser;for(const n in (progress[me]||{}))for(const v of progress[me][n])if(v.p)await deleteDoc(doc(db,'photos',phId(me,v.id))).catch(()=>{});await deleteDoc(doc(db,'progress',me));await deleteDoc(doc(db,'members',me));lsSet('hhIntro','');
+    try{const u=auth.currentUser;for(const n in (progress[me]||{}))for(const v of progress[me][n])if(v.p)await deleteDoc(doc(db,'photos',phId(me,v.id))).catch(()=>{});await deleteDoc(doc(db,'progress',me));await deleteDoc(doc(db,'members',me));lsSet('hhIntroV','');
       try{await deleteUser(u)}catch(e){await signOut(auth)}
     }catch(e){$('#pmsg').textContent='Löschen fehlgeschlagen ('+(e.code||e)+')'}};
 
@@ -1452,14 +1454,14 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     const t=setTimeout(()=>setStore('Server antwortet nicht – Änderungen werden später abgeglichen'),10000);
     unsubs.push(onSnapshot(collection(db,'members'),snap=>{
       clearTimeout(t);members={};
-      snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color),since:v.since&&v.since.toMillis?v.since.toMillis():9e15,home:byN[v.home]?v.home:null,fav:byN[v.fav]?v.fav:null,intro:!!v.intro}});
+      snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color),since:v.since&&v.since.toMillis?v.since.toMillis():9e15,home:byN[v.home]?v.home:null,fav:byN[v.fav]?v.fav:null,intro:Number(v.introV||0)>=INTRO_V}});
       if(!members[viewing])viewing=me;
       if(members[me]&&document.activeElement!==$('#pname')){$('#pname').value=members[me].name;swatches($('#pcol'),members[me].color,Object.fromEntries(Object.keys(members).filter(u=>u!==me).map(u=>[members[u].color,members[u].name])))}
       renderAll();
       if(members[me]&&!colFixed){const m=members[me],clash=Object.keys(members).some(u=>u!==me&&members[u].color===m.color&&(members[u].since<m.since||(members[u].since===m.since&&u<me)));
         if(clash){const used=new Set(Object.keys(members).filter(u=>u!==me).map(u=>members[u].color)),free=COLORS.find(c=>!used.has(c));
           if(free){colFixed=true;m.color=free;renderAll();saveMember({color:free}).then(()=>toast('Deine Farbe war schon vergeben – du hast jetzt eine andere. Ändern kannst du sie unter „Dein Profil“.')).catch(()=>{colFixed=false})}}}
-      if(members[me]&&!members[me].intro&&lsGet('hhIntro')!=='1')openIntro();
+      if(members[me]&&!members[me].intro&&lsGet('hhIntroV')!==String(INTRO_V))openIntro();
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
