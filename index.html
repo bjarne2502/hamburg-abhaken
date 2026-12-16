@@ -201,6 +201,7 @@ select.inp{appearance:auto}
 .chips .more{background:none;border-style:dashed;color:var(--mute)}
 .chips .cg{flex-basis:100%;font-size:12px;color:var(--mute);margin:6px 0 -2px}
 .chips .cg:first-child{margin-top:0}
+.drow select#smon,.drow select#hsMon{grid-column:1}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:10px}
 </style>
 <div id="sheet" role="dialog" aria-labelledby="sname">
@@ -215,7 +216,8 @@ select.inp{appearance:auto}
       <div class="lbl">Notiz</div><input class="inp" id="snote" placeholder="z. B. Döner am Bahnhof" maxlength="140">
       <div class="lbl">Datum</div>
       <div class="drow">
-        <select class="inp" id="sdmode" aria-label="Art des Datums"><option value="day">Genauer Tag</option><option value="year">Nur Jahr</option><option value="none">Kein Datum</option></select>
+        <select class="inp" id="sdmode" aria-label="Art des Datums"><option value="day">Genauer Tag</option><option value="month">Monat und Jahr</option><option value="year">Nur Jahr</option><option value="none">Kein Datum</option></select>
+        <select class="inp" id="smon" aria-label="Monat"><option value="01">Januar</option><option value="02">Februar</option><option value="03">März</option><option value="04">April</option><option value="05">Mai</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">August</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option></select>
         <input class="inp" id="sdate" type="date" aria-label="Datum">
         <input class="inp" id="syear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="Jahr" aria-label="Jahr">
       </div>
@@ -401,7 +403,7 @@ section.ls{padding:24px 0 24px}
   <p id="hsT" style="margin:14px 0 0;font-size:15.5px;line-height:1.5"></p>
   <button id="hsTog"></button>
   <label id="hsAlsoBox" style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px;font-size:15px;min-height:40px"><input type="checkbox" id="hsAlso" style="width:22px;height:22px;accent-color:var(--done)"><span id="hsAlsoL"></span></label>
-  <div id="hsDateBox"><div class="lbl">Datum (optional)</div><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="hsDate" type="date" aria-label="Datum" style="flex:1"><button class="lnk" id="hsDateX" hidden>Datum entfernen</button></div></div>
+  <div id="hsDateBox"><div class="lbl">Datum</div><div class="drow"><select class="inp" id="hsMode" aria-label="Art des Datums"><option value="none">Kein Datum</option><option value="day">Genauer Tag</option><option value="month">Monat und Jahr</option><option value="year">Nur Jahr</option></select><input class="inp" id="hsDate" type="date" aria-label="Datum"><select class="inp" id="hsMon" aria-label="Monat"><option value="01">Januar</option><option value="02">Februar</option><option value="03">März</option><option value="04">April</option><option value="05">Mai</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">August</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option></select><input class="inp" id="hsYear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="Jahr" aria-label="Jahr"></div></div>
   <div class="whov" id="hsWho" style="margin-top:14px"></div>
 </div></div>
 <section class="blk abonly"><div class="wrap">
@@ -570,7 +572,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^A-Za-z0-9]+/g,'_').toLowerCase();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmtD=s=>{if(!s)return'';s=String(s);if(/^\d{4}$/.test(s))return s;const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const fmtD=s=>{if(!s)return'';s=String(s);if(/^\d{4}$/.test(s))return s;if(/^\d{4}-\d\d$/.test(s))return MONL[+s.slice(5,7)-1]+' '+s.slice(0,4);const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
 const ACT_GROUPS=[
   ['Essen & Trinken',[['Essen'],['Kneipe/Bar'],['Bäcker/Kiosk'],['Eis'],['Kaffee'],['Markt']]],
   ['Kultur & Freizeit',[['Fußballspiel'],['Sportevent','Anderes Sportevent'],['Konzert'],['Museum/Ausstellung'],['Kino/Theater'],['Kultur'],['Sightseeing'],['Party'],['Shopping']]],
@@ -670,7 +673,7 @@ function renderChips(cur,own){
   $('#chips').innerHTML=list.map(btn).join('')+'<button class="more" data-more="1">Mehr …</button>';
 }
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const dkey=d=>!d?'9999-99-99':/^\d{4}$/.test(d)?d+'-00-00':d;
+const dkey=d=>!d?'9999-99-99':/^\d{4}$/.test(d)?d+'-00-00':/^\d{4}-\d\d$/.test(d)?d+'-00':d;
 const vkey=v=>dkey(v.d)+'|'+String(v.ts||9e15).padStart(16,'0');
 const sortV=a=>a.slice().sort((x,y)=>vkey(x)<vkey(y)?-1:vkey(x)>vkey(y)?1:0);
 const vs=(uid,n)=>(progress[uid]&&progress[uid][n])||[];
@@ -723,12 +726,12 @@ function renderSheet(){
   $('#sdet').style.display=v?'':'none';
   $('#vact').style.display=own&&arr.length?'':'none';
   renderChips(v?v.a:'',own);
-  $('#snote').disabled=$('#sdate').disabled=$('#syear').disabled=$('#sdmode').disabled=!own;
+  $('#snote').disabled=$('#sdate').disabled=$('#syear').disabled=$('#smon').disabled=$('#sdmode').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
-  const dd=v?String(v.d||''):'',mode=!v?'day':!dd?'none':/^\d{4}$/.test(dd)?'year':'day';
-  $('#sdmode').value=mode;$('#sdate').style.display=mode==='day'?'':'none';$('#syear').style.display=mode==='year'?'':'none';
+  const dd=v?String(v.d||''):'',mode=!v?'day':!dd?'none':/^\d{4}$/.test(dd)?'year':/^\d{4}-\d\d$/.test(dd)?'month':'day';
+  $('#sdmode').value=mode;$('#sdate').style.display=mode==='day'?'':'none';$('#syear').style.display=mode==='year'||mode==='month'?'':'none';$('#smon').style.display=mode==='month'?'':'none';if(mode==='month')$('#smon').value=dd.slice(5,7);
   if(document.activeElement!==$('#sdate'))$('#sdate').value=mode==='day'?dd:'';
-  if(document.activeElement!==$('#syear'))$('#syear').value=mode==='year'?dd:'';
+  if(document.activeElement!==$('#syear'))$('#syear').value=mode==='year'||mode==='month'?dd.slice(0,4):'';
   const others=Object.keys(members).filter(id=>id!==viewing);
   const ws=new Set(v&&v.w||[]);
   const shown=own?others:others.filter(id=>ws.has(id));
@@ -736,7 +739,7 @@ function renderSheet(){
   $('#swith').innerHTML=shown.map(id=>`<button data-u="${esc(id)}" class="${ws.has(id)?'on':''}" ${own?'':'disabled'}><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}</button>`).join('');
   const fv=firstOf(sel);
   let ft='';
-  if(fv)ft=`Erstbesuch: <b>${esc(nameOf(fv.uid))}</b>${fv.d?(/^\d{4}$/.test(fv.d)?' im Jahr ':' am ')+esc(fmtD(fv.d)):''}`;
+  if(fv)ft=`Erstbesuch: <b>${esc(nameOf(fv.uid))}</b>${fv.d?(/^\d{4}$/.test(fv.d)?' im Jahr ':/^\d{4}-\d\d$/.test(fv.d)?' im ':' am ')+esc(fmtD(fv.d)):''}`;
   if(cmpOn()){const a=vs(me,sel),b=vs(viewing,sel);ft+=(ft?'<br>':'')+`Du: ${a.length?'✓ '+a.length+'×':'offen'} · ${esc(nameOf(viewing))}: ${b.length?'✓ '+b.length+'×':'offen'}`}
   const who=Object.keys(members).filter(uid=>vs(uid,sel).length).sort((a,b)=>vkey(vs(a,sel)[0])<vkey(vs(b,sel)[0])?-1:1);
   const wl=who.length?`<div class="whov"><span>Schon hier gewesen:</span>${who.map(uid=>{const a=vs(uid,sel),d=a[0].d;return `<button data-u="${esc(uid)}"><i style="background:${okColor(members[uid].color)}"></i>${esc(members[uid].name)}${uid===me?' (du)':''}<small>${a.length>1?a.length+'× · ':''}${d?(/^\d{4}$/.test(d)?d:fmtD(d)):'ohne Datum'}</small></button>`}).join('')}</div>`:(Object.keys(members).length?'<div class="whov"><span>Noch niemand aus der Gruppe war hier.</span></div>':'');
@@ -816,8 +819,10 @@ $('#chips').onclick=e=>{if(e.target.dataset.more){chipsOpen=e.target.dataset.mor
 $('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v=curV();if(!v)return;const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);patchV({w:[...w]})};
 let nt;$('#snote').oninput=e=>{const t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>patchV({t}),500)};
 $('#sdmode').onchange=e=>{const v=curV();if(!v||!mine())return;const m=e.target.value,cur=String(v.d||'');
-  patchV({d:m==='none'?'':m==='year'?(cur?cur.slice(0,4):String(new Date().getFullYear())):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today())})};
-$('#syear').onchange=e=>{const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}patchV({d:String(y)})};
+  const y=cur?cur.slice(0,4):String(new Date().getFullYear());
+  patchV({d:m==='none'?'':m==='year'?y:m==='month'?(/^\d{4}-\d\d/.test(cur)?cur.slice(0,7):y+'-'+today().slice(5,7)):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today())})};
+$('#syear').onchange=e=>{const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}patchV({d:$('#sdmode').value==='month'?y+'-'+$('#smon').value:String(y)})};
+$('#smon').onchange=e=>{const v=curV();if(!v||!mine())return;const y=String(v.d||'').slice(0,4)||String(new Date().getFullYear());patchV({d:y+'-'+e.target.value})};
 $('#sdate').onchange=e=>{if(e.target.value)patchV({d:e.target.value})};
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#toast').classList.add('show');$('#tundo').style.display=undo?'':'none';$('#tundo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('show')};clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 
@@ -911,6 +916,7 @@ function visitInfo(v){
   if(!v.ts)return '';
   if(!d)return 'Besuch ohne Datum';
   if(/^\d{4}$/.test(d))return 'Besuch im Jahr '+d;
+  if(/^\d{4}-\d\d$/.test(d))return 'Besuch im '+fmtD(d);
   return d===ymd(new Date(v.ts))?'':'Besuch am '+fmtD(d);
 }
 let likes={};
@@ -922,7 +928,7 @@ function saveLike(k,on){if(!me||!db)return;likes[me]={...(likes[me]||{})};if(on)
   updateDoc(doc(db,'progress',me),{['l.'+k]:on?Date.now():deleteField()}).catch(e=>{if(e.code==='not-found'&&on)return setDoc(doc(db,'progress',me),{l:{[k]:Date.now()}},{merge:true});setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')')}).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'))}
 function renderFeed(){
   const items=[];
-  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid])for(const v of progress[uid][n]){items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
+  for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid])for(const v of progress[uid][n]){items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':/^\d{4}-\d\d$/.test(v.d||'')?v.d+'-15':(v.d||'1970-01-01'))+'T12:00:00')})}}
   for(const uid in hlv){if(!members[uid])continue;for(const x of HL){const v=hlv[uid][x.k];if(v)items.push({uid,hl:x,v,key:(v.ts>1e11?v.ts:0)||Date.parse((v.d||'1970-01-01')+'T12:00:00')})}}
   items.sort((a,b)=>b.key-a.key);
   const feHtml=x=>{
@@ -1113,7 +1119,7 @@ $('#animBtn').onclick=()=>{
   const P=progress[viewing]||{},list=Object.keys(P).map(n=>({n,v:P[n][0]})).sort((a,b)=>vkey(a.v)<vkey(b.v)?-1:1);
   if(!list.length)return;
   closeSheet();fit();svg.scrollIntoView({behavior:'smooth',block:'start'});
-  const tOf=d=>{d=String(d||'');if(/^\d{4}$/.test(d))return Date.UTC(+d,6,1);if(/^\d{4}-\d\d-\d\d$/.test(d))return Date.parse(d+'T12:00:00Z');return null};
+  const tOf=d=>{d=String(d||'');if(/^\d{4}$/.test(d))return Date.UTC(+d,6,1);if(/^\d{4}-\d\d$/.test(d))return Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,15);if(/^\d{4}-\d\d-\d\d$/.test(d))return Date.parse(d+'T12:00:00Z');return null};
   const ts=list.map(x=>tOf(x.v.d)),dt=ts.filter(t=>t!=null);
   const t0=dt.length?Math.min(...dt):0,t1=dt.length?Math.max(...dt):1,undated=ts.some(t=>t==null),span=Math.max(t1-t0,864e5);
   const W=undated&&dt.length?92:100;
@@ -1299,7 +1305,7 @@ function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)ret
   $('#hsDateBox').style.display=v?'':'none';
   const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
   if(!v&&hsAlsoFor!==x.k){hsAlsoFor=x.k;$('#hsAlso').checked=!sv.length}
-  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';$('#hsDateX').hidden=!(own&&v&&v.d);if(document.activeElement!==$('#hsDate'))$('#hsDate').value=v&&/^\d{4}-\d\d-\d\d$/.test(v.d)?v.d:'';
+  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';{const dd=v?String(v.d||''):'',m=!dd?'none':/^\d{4}$/.test(dd)?'year':/^\d{4}-\d\d$/.test(dd)?'month':'day';$('#hsMode').value=m;$('#hsDate').style.display=m==='day'?'':'none';$('#hsMon').style.display=m==='month'?'':'none';$('#hsYear').style.display=m==='year'||m==='month'?'':'none';if(m==='month')$('#hsMon').value=dd.slice(5,7);if(document.activeElement!==$('#hsYear'))$('#hsYear').value=m==='year'||m==='month'?dd.slice(0,4):'';$('#hsMode').disabled=$('#hsMon').disabled=$('#hsYear').disabled=!own}if(document.activeElement!==$('#hsDate'))$('#hsDate').value=v&&/^\d{4}-\d\d-\d\d$/.test(v.d)?v.d:'';
   const who=Object.keys(members).filter(u=>hOf(u)[x.k]);
   $('#hsWho').innerHTML=who.length?'<span>Schon hier gewesen:</span>'+who.map(u=>{const d=hOf(u)[x.k].d;return `<button data-u="${esc(u)}"><i style="background:${okColor(members[u].color)}"></i>${esc(members[u].name)}${u===me?' (du)':''}${d?`<small>${esc(fmtD(d))}</small>`:''}</button>`}).join(''):(Object.keys(members).length?'<span>Noch niemand aus der Gruppe war hier.</span>':'');
 }
@@ -1315,7 +1321,11 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();else if(sel)closeSheet()}});
 $('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d='';saveHl(hsel,{d,ts:Date.now()});
     if($('#hsAlso').checked&&x){saveVisits(x.s,[...vs(me,x.s),{id:newId(),a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
-$('#hsDateX').onclick=()=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v){$('#hsDate').value='';saveHl(hsel,{...v,d:''})}};
+const hsSet=d=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d})};
+$('#hsMode').onchange=e=>{const v=hOf(me)[hsel];if(!v)return;const m=e.target.value,cur=String(v.d||''),y=cur?cur.slice(0,4):String(new Date().getFullYear());
+  hsSet(m==='none'?'':m==='year'?y:m==='month'?(/^\d{4}-\d\d/.test(cur)?cur.slice(0,7):y+'-'+today().slice(5,7)):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today()))};
+$('#hsMon').onchange=e=>{const v=hOf(me)[hsel];if(!v)return;hsSet((String(v.d||'').slice(0,4)||String(new Date().getFullYear()))+'-'+e.target.value)};
+$('#hsYear').onchange=e=>{const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}hsSet($('#hsMode').value==='month'?y+'-'+$('#hsMon').value:String(y))};
 $('#hsDate').onchange=e=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d:e.target.value||''})};
 $('#hsS').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeHl();openSheet(b.dataset.go);focusOn(b.dataset.go)}};
 $('#hsWho').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
