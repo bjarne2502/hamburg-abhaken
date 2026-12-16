@@ -1447,11 +1447,11 @@ function saveHlDraft(){if(!hdraft||hdraft.k!==hsel||!mine())return;const x=HL.fi
   if(!r.ok||!r.d){hn.classList.add('err');hn.textContent=r.ok?DREQ:r.msg;$('#hstxt').focus();return}
   const d=r.d,w=hdraft.v.w||[],ts=Date.now(),vid=newId(),also=$('#hsAlso').checked&&x;hdraft=null;
   saveHl(x.k,{d,ts,...(w.length?{w}:{}),...(also?{vid}:{})});
-  if(also)saveVisits(x.s,[...vs(me,x.s),{id:vid,a:'Sightseeing',t:x.n,d,w,ts}],true);
+  if(also)saveVisits(x.s,[...vs(me,x.s),{id:vid,a:'',t:x.n,d,w,ts}],true);
   toast(also?x.n+' und '+x.s+' abgehakt':x.n+' abgehakt');closeHl()}
 $('#hsdone .sdx').onclick=()=>{hdraft=null;renderHSheet()};
 function syncHlVisit(k,patch){const x=HL.find(y=>y.k===k),v=hOf(me)[k];if(!x||!v)return;const arr=vs(me,x.s);
-  const id=v.vid&&arr.some(z=>z.id===v.vid)?v.vid:(arr.filter(z=>z.a==='Sightseeing'&&z.t===x.n).pop()||{}).id;if(!id)return;
+  const id=v.vid&&arr.some(z=>z.id===v.vid)?v.vid:(arr.filter(z=>(z.a===''||z.a==='Sightseeing')&&z.t===x.n).pop()||{}).id;if(!id)return;
   saveVisits(x.s,arr.map(z=>z.id===id?{...z,...patch}:z),true)}
 const hsSet=d=>{if(!hsel||!mine())return;if(hdraft&&hdraft.k===hsel){hdraft.v.d=d;return}const v=hOf(me)[hsel];if(v){saveHl(hsel,{...v,d});syncHlVisit(hsel,{d})}};
 dateField($('#hstxt'),$('#hshint'),hsSet);
