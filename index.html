@@ -73,7 +73,7 @@ h1{font-size:clamp(34px,7vw,52px)}
     </div>
     <div class="score abonly"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
   </div>
-  <div class="wrap"><div class="abonly"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div></div><div class="modes" id="modes" role="tablist"><button data-m="ab" role="tab">Abhaken</button><button data-m="vgl" role="tab">Vergleichen</button></div><div class="people" id="people"></div><div class="vgbar vgonly" id="vgBar"><select class="inp" id="vgMet" aria-label="Kennzahl"></select><div class="vleg" id="vgLeg"></div></div><div class="cmprow abonly"><button class="cmpb" id="shareBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Bild teilen</button><button class="cmpb" id="revBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span id="revL"></span></button><button class="cmpb" id="animBtn" hidden><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>Zeitraffer</span></button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
+  <div class="wrap"><div class="abonly"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div></div><div class="modes" id="modes" role="tablist"><button data-m="ab" role="tab">Abhaken</button><button data-m="vgl" role="tab">Stadtatlas</button></div><div class="people" id="people"></div><div class="vgbar vgonly" id="vgBar"><select class="inp" id="vgMet" aria-label="Kennzahl"></select><div class="vleg" id="vgLeg"></div></div><div class="cmprow abonly"><button class="cmpb" id="shareBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Bild teilen</button><button class="cmpb" id="revBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span id="revL"></span></button><button class="cmpb" id="animBtn" hidden><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>Zeitraffer</span></button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
 </header>
 
 <style>
@@ -1256,7 +1256,7 @@ $('#animBtn').onclick=()=>{
 };
 $('#achMore').onclick=()=>{achAll=!achAll;renderAch()};
 
-/* ---------- Vergleichen ---------- */
+/* ---------- Stadtatlas ---------- */
 const PCOL={'SPD':'#e3000f','CDU':'#1f1f24','FDP':'#d9a900','GRÜNE':'#1aa037','Volt':'#562883','Die Linke':'#be3075','AfD':'#009ee0','BSW':'#7d254f','Übrige':'#6b7880'};
 const MET=[];
 (()=>{const g=(grp,k,l,u,d,f,o={})=>MET.push({grp,k,l,u,d,f,col:'#9a3412',w:false,...o});
@@ -1329,7 +1329,7 @@ function renderVgl(){
   for(const b of $('#modes').children){const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
   if(mode!=='vgl'||!D.prof)return;
   const m=metBy(metK),S=statOf(m),H=mhh(m);$('#vgMet').value=m.k;
-  $('#whoLine').textContent='Stadtteile vergleichen';
+  $('#whoLine').textContent='Hamburg in Zahlen';
   const pos=v=>((v-S.min)/(S.max-S.min||1)*100);
   $('#vgLeg').innerHTML=`<div class="sw5">${S.pal.map(c=>`<i style="background:${c.c}"></i>`).join('')}</div><div class="lb"><span style="left:0">${fmtM(m,S.min)}</span>${S.br.map((b,i)=>`<span style="left:${(i+1)*20}%">${fmtM(m,b).replace(m.u,'')}</span>`).join('')}<span style="left:100%">${fmtM(m,S.max)}</span></div><small>Hamburg gesamt: ${fmtM(m,H)} · Farbstufen mit je etwa gleich vielen Stadtteilen</small>`;
   // Rangliste
@@ -1387,7 +1387,7 @@ const INTRO=[
  ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b>, ein <b>Datum</b> eintragen (Pflicht – „März 2026“ oder nur „2026“ reicht) und auf <b>„Speichern“</b>. Was du gemacht hast und mit wem, ist freiwillig.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
  ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li><li>Das <b>Gruppenziel</b> zählt, wo mindestens einer von euch war. Die Rangliste gibt es gesamt und <b>fürs laufende Jahr</b>.</li><li>Gefällt dir ein Eintrag der anderen, gib ihm in den Neuigkeiten einen <b>👍</b>.</li></ul>'],
  ['Hamburger Highlights','<p>Neben den Stadtteilen gibt es <b>30 Highlights</b> – von der Elbphilharmonie bis zum Zollenspieker Fährhaus. Tippe ein Highlight an, um es abzuhaken. Auf Wunsch zählt es gleich als Besuch im Stadtteil.</p><p>Zoomst du in die Karte, siehst du die Highlights als Symbole an ihrem Ort.</p>'],
- ['Stadtteile vergleichen','<p>Im Reiter <b>„Vergleichen“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
+ ['Stadtatlas','<p>Im Reiter <b>„Stadtatlas“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
  ['Zum Schluss','<ul><li>Lege unten unter „Dein Profil“ deinen <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest.</li><li>Mit <b>„Bild teilen“</b> und <b>„Rückblick“</b> erstellst du Bilder deiner Karte und deines Jahres zum Verschicken.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
 let introI=0;
 function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
