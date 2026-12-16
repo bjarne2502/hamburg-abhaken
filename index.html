@@ -154,6 +154,10 @@ body.nofl{overflow:hidden}
 .chips button.on{background:var(--redsoft);border-color:var(--done);color:var(--done);font-weight:600}
 .vl{margin:-2px 0 6px}
 .vl .lbl{flex-basis:100%;margin:0}
+.sdone{position:sticky;bottom:0;margin:16px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}
+.sdone span{color:var(--mute);font-size:13.5px}
+.sdone .btn{width:auto;min-width:120px;margin:0}
+body.vgl #sdone{display:none!important}
 .vact{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
 .btn2{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px;font-size:14px}
@@ -221,6 +225,7 @@ select.inp{appearance:auto}
       <div id="sphBox"><div class="lbl">Foto</div><div id="sph"></div><input type="file" id="sphIn" accept="image/*" hidden></div>
     </div>
     <div class="vact" id="vact"><button class="btn2" id="vadd">+ Weiterer Besuch</button><button class="lnk" id="vdel">Diesen Besuch löschen</button></div>
+    <div class="sdone" id="sdone"><span>✓ Wird automatisch gespeichert</span><button class="btn pri" id="sok">Fertig</button></div>
     <details class="prof" id="sprof"><summary id="sprofS"></summary><div id="sprofB"></div></details>
   </div>
 </div>
@@ -400,6 +405,7 @@ section.ls{padding:24px 0 24px}
   <button id="hsTog"></button>
   <label id="hsAlsoBox" style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px;font-size:15px;min-height:40px"><input type="checkbox" id="hsAlso" style="width:22px;height:22px;accent-color:var(--done)"><span id="hsAlsoL"></span></label>
   <div id="hsDateBox"><div class="lbl">Datum</div><input class="inp" id="hstxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="hshint"></div><div id="hsWithBox"><div class="lbl">Mit wem?</div><div class="chips" id="hsWith"></div></div><div id="hsPhBox"><div class="lbl">Foto</div><div id="hsPh" class="phbox"></div><input type="file" id="hsPhIn" accept="image/*" hidden></div></div>
+  <div class="sdone" id="hsdone"><span>✓ Wird automatisch gespeichert</span><button class="btn pri" id="hsok">Fertig</button></div>
   <div class="whov" id="hsWho" style="margin-top:14px"></div>
 </div></div>
 <section class="blk abonly"><div class="wrap">
@@ -720,6 +726,7 @@ const latest=a=>a[a.length-1];
 let selV=null;
 function curV(){const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
 function openSheet(n){setTimeout(syncHist,0);sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.scrollTop=0;sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
+$('#sok').onclick=()=>closeSheet();$('#hsok').onclick=()=>closeHl();
 function closeSheet(){setTimeout(syncHist,0);sel=null;sheet.classList.remove('open');renderMap()}
 $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
@@ -763,7 +770,7 @@ function renderSheet(){
   tog.textContent=arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
   $('#vlist').innerHTML=arr.length>1?'<div class="lbl">Besuche</div>'+arr.slice().reverse().map(x=>`<button data-v="${esc(x.id)}" class="${x.id===selV?'on':''}">${esc(vShort(x))}</button>`).join(''):'';
   $('#sdet').style.display=v?'':'none';
-  $('#vact').style.display=own&&arr.length?'':'none';
+  $('#vact').style.display=$('#sdone').style.display=own&&arr.length?'':'none';
   renderChips(v?v.a:'',own);
   $('#snote').disabled=$('#sdtxt').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
@@ -1355,7 +1362,7 @@ $('#hsPhIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';cons
 function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine(),v=hOf(viewing)[x.k];
   $('#hsIc').innerHTML=hIc(x.k);$('#hsN').textContent=x.n;$('#hsT').textContent=x.t||'';$('#hsS').innerHTML=`<button class="lnk" data-go="${esc(x.s)}" style="min-height:0;padding:0">${esc(x.s)}</button>`;
   const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
-  $('#hsDateBox').style.display=v?'':'none';renderHlPhoto();
+  $('#hsDateBox').style.display=v?'':'none';$('#hsdone').style.display=v&&own?'':'none';renderHlPhoto();
   {const others=Object.keys(members).filter(id=>id!==viewing),ws=new Set(v&&v.w||[]),shown=own?others:others.filter(id=>ws.has(id));$('#hsWithBox').style.display=v&&shown.length?'':'none';
    $('#hsWith').innerHTML=shown.map(id=>`<button data-u="${esc(id)}" class="${ws.has(id)?'on':''}" ${own?'':'disabled'}><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}</button>`).join('')}
   const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
