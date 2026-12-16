@@ -898,7 +898,7 @@ function whereIs(p){for(const f of getRings()){let c=false;for(const r of f.r)if
 const locBtn=$('#locate');
 /* ---------- Adresse suchen ---------- */
 const adrP=$('#adrP');
-$('#adrBtn').onclick=()=>{adrP.hidden=!adrP.hidden;if(!adrP.hidden)setTimeout(()=>$('#adrQ').focus(),50)};
+$('#adrBtn').onclick=()=>{adrP.hidden=!adrP.hidden;if(!adrP.hidden){$('#adrQ').value='';$('#adrR').innerHTML='';setTimeout(()=>$('#adrQ').focus(),50)}};
 $('#adrX').onclick=()=>{adrP.hidden=true;$('#adrR').innerHTML=''};
 let adrHits=[];
 function parseCoord(q){const s=q.trim();if(!/^[\d\s.,°º'′’"″+\-NnEeOoSsWw]+$/.test(s)||!/\d/.test(s))return null;
