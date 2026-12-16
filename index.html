@@ -908,12 +908,14 @@ function adrShow(i){const a=adrHits[i];if(!a||!a.n)return;adrP.hidden=true;mePt=
 $('#adrR').onclick=e=>{const b=e.target.closest('[data-i]');if(b)adrShow(+b.dataset.i)};
 $('#adrF').onsubmit=async e=>{e.preventDefault();const q=$('#adrQ').value.trim(),R=$('#adrR');if(q.length<3){R.innerHTML='<p>Bitte eine Adresse eingeben.</p>';return}
   R.innerHTML='<p>Suche …</p>';$('#adrGo').disabled=true;
-  try{const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=de&countrycodes=de&bounded=1&viewbox=8.1,54.0,10.4,53.35&q='+encodeURIComponent(/hamburg/i.test(q)?q:q+', Hamburg');
-    const r=await fetch(u,{headers:{'Accept':'application/json'}});if(!r.ok)throw 0;const js=await r.json();
+  const qq=/hamburg/i.test(q)?q:q+', Hamburg';
+  const nom=async()=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=de&countrycodes=de&bounded=1&viewbox=8.1,54.0,10.4,53.35&q='+encodeURIComponent(qq),{headers:{'Accept':'application/json'}});if(!r.ok)throw 0;
+    return (await r.json()).map(x=>{const ad=x.address||{};return{lat:+x.lat,lon:+x.lon,t:[[ad.road||ad.pedestrian||ad.footway||ad.square||x.name,ad.house_number].filter(Boolean).join(' '),ad.postcode].filter(Boolean).join(', ')||x.display_name.split(',').slice(0,2).join(',')}})};
+  const pho=async()=>{const r=await fetch('https://photon.komoot.io/api/?lang=de&limit=6&bbox=8.1,53.35,10.4,54.0&q='+encodeURIComponent(qq));if(!r.ok)throw 0;
+    return (await r.json()).features.map(f=>{const p=f.properties||{},c=f.geometry.coordinates;return{lat:+c[1],lon:+c[0],t:[[p.street||p.name,p.housenumber].filter(Boolean).join(' '),p.postcode].filter(Boolean).join(', ')||p.name||''}})};
+  try{let list;try{list=await nom()}catch(e){list=await pho()}
     const seen=new Set();adrHits=[];
-    for(const x of js){const lat=+x.lat,lon=+x.lon,n=adrWhere(lat,lon),ad=x.address||{};
-      const t=[[ad.road||ad.pedestrian||ad.footway||ad.square||x.name,ad.house_number].filter(Boolean).join(' '),ad.postcode].filter(Boolean).join(', ')||x.display_name.split(',').slice(0,2).join(',');
-      const key=t+'|'+n;if(seen.has(key))continue;seen.add(key);adrHits.push({lat,lon,n,t,full:x.display_name})}
+    for(const x of list){const n=adrWhere(x.lat,x.lon),key=x.t+'|'+n;if(seen.has(key))continue;seen.add(key);adrHits.push({...x,n})}
     if(!adrHits.length){R.innerHTML='<p>Nichts gefunden. Probier es mit Straße und Hausnummer.</p>';return}
     if(adrHits.length===1&&adrHits[0].n){R.innerHTML='';adrShow(0);return}
     R.innerHTML=adrHits.map((a,i)=>a.n?`<button data-i="${i}"><b>${esc(a.t)}</b><small>liegt in <b style="display:inline">${esc(a.n)}</b> · Bezirk ${esc(byN[a.n].b)}</small></button>`:`<p><b>${esc(a.t)}</b> liegt nicht in Hamburg.</p>`).join('')+'<p style="font-size:12px">Adresssuche: © OpenStreetMap-Mitwirkende</p>';
