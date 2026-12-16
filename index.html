@@ -808,7 +808,7 @@ function saveVisits(n,arr,force){
   }).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'));
 }
 function patchV(patch){if(!mine())return;const n=sel,v=curV();if(!v)return;saveVisits(n,vs(me,n).map(x=>x.id===v.id?{...x,...patch}:x))}
-function addVisit(){const v={id:newId(),a:'',t:'',d:today(),w:[],ts:Date.now()};selV=v.id;saveVisits(sel,[...vs(me,sel),v])}
+function addVisit(){const v={id:newId(),a:'',t:'',d:'',w:[],ts:Date.now()};selV=v.id;saveVisits(sel,[...vs(me,sel),v])}
 $('#tog').onclick=()=>{if(!mine()||vs(me,sel).length)return;addVisit()};
 $('#vadd').onclick=()=>{if(mine())addVisit()};
 $('#vdel').onclick=()=>{if(!mine())return;const n=sel,v=curV();if(!v)return;const old=vs(me,n);selV=null;saveVisits(n,old.filter(x=>x.id!==v.id));
