@@ -156,6 +156,7 @@ body.nofl{overflow:hidden}
 .vl{margin:-2px 0 6px}
 .vl .lbl{flex-basis:100%;margin:0}
 .sdone{position:sticky;bottom:0;margin:16px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}
+.sdone .sdx{margin-left:auto;min-height:0}
 .sdone span{color:var(--mute);font-size:13.5px}
 .sdone .btn{width:auto;min-width:120px;margin:0}
 body.vgl #sdone{display:none!important}
@@ -220,13 +221,13 @@ select.inp{appearance:auto}
       <div class="lbl">Was wurde gemacht?</div>
       <div class="chips" id="chips"></div>
       <div class="lbl">Notiz</div><input class="inp" id="snote" placeholder="z. B. Döner am Bahnhof" maxlength="140">
-      <div class="lbl">Datum</div>
-      <input class="inp" id="sdtxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="sdhint"></div>
+      <div class="lbl">Datum <span style="color:var(--red)">*</span></div>
+      <input class="inp" id="sdtxt" autocomplete="off" placeholder="z. B. 12.3.2026, März 2026 oder 2026" aria-label="Datum"><div class="dhint" id="sdhint"></div>
       <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
       <div id="sphBox"><div class="lbl">Foto</div><div id="sph"></div><input type="file" id="sphIn" accept="image/*" hidden></div>
     </div>
     <div class="vact" id="vact"><button class="btn2" id="vadd">+ Weiterer Besuch</button><button class="lnk" id="vdel">Diesen Besuch löschen</button></div>
-    <div class="sdone" id="sdone"><span>✓ Wird automatisch gespeichert</span><button class="btn pri" id="sok">Fertig</button></div>
+    <div class="sdone" id="sdone"><span class="sdm"></span><button class="lnk sdx">Abbrechen</button><button class="btn pri" id="sok">Fertig</button></div>
     <details class="prof" id="sprof"><summary id="sprofS"></summary><div id="sprofB"></div></details>
   </div>
 </div>
@@ -405,8 +406,8 @@ section.ls{padding:24px 0 24px}
   <p id="hsT" style="margin:14px 0 0;font-size:15.5px;line-height:1.5"></p>
   <button id="hsTog"></button>
   <label id="hsAlsoBox" style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px;font-size:15px;min-height:40px"><input type="checkbox" id="hsAlso" style="width:22px;height:22px;accent-color:var(--done)"><span id="hsAlsoL"></span></label>
-  <div id="hsDateBox"><div class="lbl">Datum</div><input class="inp" id="hstxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="hshint"></div><div id="hsWithBox"><div class="lbl">Mit wem?</div><div class="chips" id="hsWith"></div></div><div id="hsPhBox"><div class="lbl">Foto</div><div id="hsPh" class="phbox"></div><input type="file" id="hsPhIn" accept="image/*" hidden></div></div>
-  <div class="sdone" id="hsdone"><span>✓ Wird automatisch gespeichert</span><button class="btn pri" id="hsok">Fertig</button></div>
+  <div id="hsDateBox"><div class="lbl">Datum <span style="color:var(--red)">*</span></div><input class="inp" id="hstxt" autocomplete="off" placeholder="z. B. 12.3.2026, März 2026 oder 2026" aria-label="Datum"><div class="dhint" id="hshint"></div><div id="hsWithBox"><div class="lbl">Mit wem?</div><div class="chips" id="hsWith"></div></div><div id="hsPhBox"><div class="lbl">Foto</div><div id="hsPh" class="phbox"></div><input type="file" id="hsPhIn" accept="image/*" hidden></div></div>
+  <div class="sdone" id="hsdone"><span class="sdm"></span><button class="lnk sdx">Abbrechen</button><button class="btn pri" id="hsok">Fertig</button></div>
   <div class="whov" id="hsWho" style="margin-top:14px"></div>
 </div></div>
 <section class="blk abonly"><div class="wrap">
@@ -725,10 +726,11 @@ const sortV=a=>a.slice().sort((x,y)=>vkey(x)<vkey(y)?-1:vkey(x)>vkey(y)?1:0);
 const vs=(uid,n)=>(progress[uid]&&progress[uid][n])||[];
 const latest=a=>a[a.length-1];
 let selV=null;
-function curV(){const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
-function openSheet(n){setTimeout(syncHist,0);sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.scrollTop=0;sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
-$('#sok').onclick=()=>closeSheet();$('#hsok').onclick=()=>closeHl();
-function closeSheet(){setTimeout(syncHist,0);sel=null;sheet.classList.remove('open');renderMap()}
+let draft=null;const isDraft=()=>!!(draft&&draft.n===sel&&mine());
+function curV(){if(isDraft())return draft.v;const a=vs(viewing,sel);return a.find(x=>x.id===selV)||latest(a)}
+function openSheet(n){setTimeout(syncHist,0);draft=null;sel=n;selV=null;if(vgOn())$('#sprof').open=true;renderSheet();sheet.scrollTop=0;sheet.classList.add('open');renderMap();$('#hint').style.display='none'}
+$('#sok').onclick=()=>{if(isDraft())saveDraft();else closeSheet()};$('#hsok').onclick=()=>{if(hdraft&&hdraft.k===hsel)saveHlDraft();else closeHl()};
+function closeSheet(){setTimeout(syncHist,0);if(draft){draft=null;toast('Nicht gespeichert – es fehlte ein Datum')}sel=null;sheet.classList.remove('open');renderMap()}
 $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
 const nameOf=uid=>(members[uid]&&members[uid].name)||'?';
@@ -767,15 +769,16 @@ function renderSheet(){
   if(v)selV=v.id;
   $('#sname').textContent=sel;
   $('#sbez').textContent=(locHere===sel?'Du bist hier'+(locAcc>300?' (ungefähr, ±'+Math.round(locAcc)+' m)':'')+' · ':'')+'Bezirk '+f.b+(f.d?'':' · Insel, nicht auf der Karte')+(own?'':' · Ansicht von '+nameOf(viewing));
-  const tog=$('#tog');tog.disabled=!own||arr.length>0;tog.classList.toggle('on',arr.length>0);
-  tog.textContent=arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
+  const dr=isDraft();const tog=$('#tog');tog.disabled=!own||arr.length>0||dr;tog.classList.toggle('on',arr.length>0||dr);
+  tog.textContent=dr&&!arr.length?'Neuer Eintrag – Datum eintragen und speichern':arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
   $('#vlist').innerHTML=arr.length>1?'<div class="lbl">Besuche</div>'+arr.slice().reverse().map(x=>`<button data-v="${esc(x.id)}" class="${x.id===selV?'on':''}">${esc(vShort(x))}</button>`).join(''):'';
   $('#sdet').style.display=v?'':'none';
-  $('#vact').style.display=$('#sdone').style.display=own&&arr.length?'':'none';
+  $('#vact').style.display=own&&arr.length&&!dr?'':'none';$('#sdone').style.display=own&&(arr.length||dr)?'':'none';
+  $('#sdone .sdm').textContent=dr?'Noch nicht gespeichert':'✓ Wird automatisch gespeichert';$('#sdone .sdx').style.display=dr?'':'none';$('#sok').textContent=dr?'Speichern':'Fertig';
   renderChips(v?v.a:'',own);
   $('#snote').disabled=$('#sdtxt').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
-  if(document.activeElement!==$('#sdtxt')){$('#sdtxt').value=v?dShow(v.d):'';$('#sdhint').textContent='';$('#sdhint').classList.remove('err')}
+  if(document.activeElement!==$('#sdtxt')){$('#sdtxt').value=v?dShow(v.d):'';const miss=own&&v&&!v.d&&!dr;$('#sdhint').textContent=miss?'Datum fehlt – bitte ergänzen':'';$('#sdhint').classList.toggle('err',!!miss)}
   const others=Object.keys(members).filter(id=>id!==viewing);
   const ws=new Set(v&&v.w||[]);
   const shown=own?others:others.filter(id=>ws.has(id));
@@ -792,7 +795,7 @@ function renderSheet(){
   const hl=[hm.length?'⌂ Wohnort von '+hm.join(', '):'',fvl.length?'★ Lieblingsstadtteil von '+fvl.join(', '):''].filter(Boolean).join('<br>');
   const mb=me&&members[me]?`<div class="hmb"><button data-hm="home" class="${members[me].home===sel?'on':''}">⌂ Hier wohne ich</button><button data-hm="fav" class="${members[me].fav===sel?'on':''}">★ Mein Lieblingsstadtteil</button></div>`:'';
   $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'')+(hl?`<div class="hml">${hl}</div>`:'');
-  renderPhoto();
+  renderPhoto();if(dr)$('#sphBox').style.display='none';
   renderProf(sel);
 }
 const nf=(v,d=0)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -851,8 +854,12 @@ function saveVisits(n,arr,force){
     setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')');
   }).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'));
 }
-function patchV(patch){if(!mine())return;const n=sel,v=curV();if(!v)return;saveVisits(n,vs(me,n).map(x=>x.id===v.id?{...x,...patch}:x))}
-function addVisit(){const v={id:newId(),a:'',t:'',d:'',w:[],ts:Date.now()};selV=v.id;saveVisits(sel,[...vs(me,sel),v])}
+function patchV(patch){if(!mine())return;if(isDraft()){Object.assign(draft.v,patch);renderSheet();return}const n=sel,v=curV();if(!v)return;saveVisits(n,vs(me,n).map(x=>x.id===v.id?{...x,...patch}:x))}
+function addVisit(){const v={id:newId(),a:'',t:'',d:'',w:[],ts:Date.now()};draft={n:sel,v};selV=v.id;renderSheet()}
+function saveDraft(){if(!isDraft())return;const r=parseD($('#sdtxt').value),hn=$('#sdhint');
+  if(!r.ok||!r.d){hn.classList.add('err');hn.textContent=r.ok?DREQ:r.msg;$('#sdtxt').focus();return}
+  clearTimeout(nt);const v={...draft.v,d:r.d,t:$('#snote').value.slice(0,140)},n=draft.n;draft=null;saveVisits(n,[...vs(me,n),v]);toast(vs(me,n).length>1?'Besuch gespeichert':n+' abgehakt');closeSheet()}
+$('#sdone .sdx').onclick=()=>{draft=null;selV=null;renderSheet()};
 $('#tog').onclick=()=>{if(!mine()||vs(me,sel).length)return;addVisit()};
 $('#vadd').onclick=()=>{if(mine())addVisit()};
 $('#vdel').onclick=()=>{if(!mine())return;const n=sel,v=curV();if(!v)return;const old=vs(me,n);selV=null;saveVisits(n,old.filter(x=>x.id!==v.id));
@@ -862,9 +869,10 @@ $('#vlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;selV=b
 $('#chips').onclick=e=>{if(e.target.dataset.more){chipsOpen=e.target.dataset.more==='1';renderSheet();return}const a=e.target.dataset.a;if(!a||!mine())return;const v=curV();if(!v)return;patchV({a:v.a===a?'':a})};
 $('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v=curV();if(!v)return;const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);patchV({w:[...w]})};
 let nt;$('#snote').oninput=e=>{const t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>patchV({t}),500)};
+const DREQ='Datum ist Pflicht – z. B. 12.3.2026, März 2026 oder 2026';
 function dateField(inp,hint,save){
   inp.oninput=()=>{const r=parseD(inp.value);hint.classList.toggle('err',!r.ok);hint.textContent=!inp.value.trim()?'':r.ok?'→ '+dLong(r.d):r.msg};
-  inp.onchange=()=>{const r=parseD(inp.value);if(!r.ok)return;save(r.d);inp.value=dShow(r.d);hint.textContent='';hint.classList.remove('err')};
+  inp.onchange=()=>{const r=parseD(inp.value);if(!r.ok)return;if(!r.d){hint.classList.add('err');hint.textContent=DREQ;return}save(r.d);inp.value=dShow(r.d);hint.textContent='';hint.classList.remove('err')};
   inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}}
 dateField($('#sdtxt'),$('#sdhint'),d=>patchV({d}));
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#toast').classList.add('show');$('#tundo').style.display=undo?'':'none';$('#tundo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('show')};clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
@@ -1311,7 +1319,7 @@ $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');
 const INTRO_V=3;let introShown=false;
 const INTRO=[
  ['Willkommen!','<p>Das Ziel: in <b>allen 104 Hamburger Stadtteilen</b> einmal etwas gemacht haben – Döner, Eis, Spaziergang, Fußballspiel. Wie Länderpunkte, nur für Hamburg.</p><p>Ihr spielt als Gruppe: Jede Person hat ihre eigene Karte, und alle sehen den Fortschritt der anderen.</p>'],
- ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
+ ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b>, ein <b>Datum</b> eintragen (Pflicht – „März 2026“ oder nur „2026“ reicht) und auf <b>„Speichern“</b>. Was du gemacht hast und mit wem, ist freiwillig.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
  ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li><li>Das <b>Gruppenziel</b> zählt, wo mindestens einer von euch war. Die Rangliste gibt es gesamt und <b>fürs laufende Jahr</b>.</li><li>Gefällt dir ein Eintrag der anderen, gib ihm in den Neuigkeiten einen <b>👍</b>.</li></ul>'],
  ['Hamburger Highlights','<p>Neben den Stadtteilen gibt es <b>30 Highlights</b> – von der Elbphilharmonie bis zum Zollenspieker Fährhaus. Tippe ein Highlight an, um es abzuhaken. Auf Wunsch zählt es gleich als Besuch im Stadtteil.</p><p>Zoomst du in die Karte, siehst du die Highlights als Symbole an ihrem Ort.</p>'],
  ['Stadtteile vergleichen','<p>Im Reiter <b>„Vergleichen“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
@@ -1328,7 +1336,7 @@ $('#introBtn').onclick=openIntro;
 const HL=[{"k": "elphi", "n": "Elbphilharmonie", "s": "HafenCity", "ll": [9.9841, 53.5413], "t": "Konzerthaus auf einem alten Kaispeicher, 2017 eröffnet. Von der öffentlichen Plaza in 37 m Höhe hat man einen Rundumblick über Hafen und Stadt."}, {"k": "michel", "n": "Michel", "s": "Neustadt", "ll": [9.9788, 53.5483], "t": "Die Hauptkirche St. Michaelis ist Hamburgs bekanntestes Wahrzeichen. Von der Aussichtsplattform des Turms in 82 m Höhe blickt man über Hafen und Innenstadt."}, {"k": "rathaus", "n": "Rathaus", "s": "Hamburg-Altstadt", "ll": [9.9925, 53.5503], "t": "Sitz von Senat und Bürgerschaft, 1897 eingeweiht, mit 647 Räumen. Innenhof und Diele sind frei zugänglich, die Prunksäle zeigen Führungen."}, {"k": "speicher", "n": "Speicherstadt", "s": "HafenCity", "ll": [9.993, 53.5435], "t": "Größter historischer Lagerhauskomplex der Welt, auf Eichenpfählen gebaut. Seit 2015 zusammen mit dem Kontorhausviertel UNESCO-Welterbe."}, {"k": "landung", "n": "Landungsbrücken", "s": "St. Pauli", "ll": [9.969, 53.5455], "t": "Anleger an der Elbe mit dem markanten Gebäude von 1909. Startpunkt für Hafenrundfahrten und die HADAG-Fähren."}, {"k": "tunnel", "n": "Alter Elbtunnel", "s": "St. Pauli", "ll": [9.9663, 53.5457], "t": "1911 eröffneter, rund 426 m langer Tunnel unter der Elbe nach Steinwerder. Aufzüge bringen Fußgänger und Radfahrer etwa 24 m in die Tiefe – die Durchquerung ist kostenlos."}, {"k": "fisch", "n": "Fischmarkt", "s": "Altona-Altstadt", "ll": [9.9525, 53.545], "t": "Traditionsmarkt seit 1703, jeden Sonntag früh am Morgen – mit Marktschreiern und Livemusik in der Fischauktionshalle."}, {"k": "planten", "n": "Planten un Blomen", "s": "St. Pauli", "ll": [9.9815, 53.5605], "t": "Park zwischen Dammtor und Millerntor mit Japanischem Garten, Rosengarten und den Wasserlichtkonzerten an Sommerabenden."}, {"k": "reeper", "n": "Reeperbahn", "s": "St. Pauli", "ll": [9.96, 53.5497], "t": "Hamburgs bekannteste Amüsiermeile auf dem Kiez – mit Clubs, Theatern und Bars rund um Hans-Albers-Platz und Große Freiheit."}, {"k": "hagen", "n": "Hagenbecks Tierpark", "s": "Stellingen", "ll": [9.9395, 53.595], "t": "1907 gegründeter Zoo, der als erster Tiere in gitterlosen Freigehegen zeigte. Dazu gehört auch ein Tropen-Aquarium."}, {"k": "miwula", "n": "Miniatur Wunderland", "s": "HafenCity", "ll": [9.9886, 53.5437], "t": "Die größte Modelleisenbahnanlage der Welt, mitten in der Speicherstadt – samt eigenem Mini-Flughafen."}, {"k": "alster", "n": "Außenalster", "s": "Rotherbaum", "ll": [10.006, 53.567], "t": "Der aufgestaute Fluss mitten in der Stadt: zum Segeln, Tretbootfahren, für eine Alsterdampfer-Fahrt oder die gut 7 km lange Runde zu Fuß."}, {"k": "jungfern", "n": "Jungfernstieg", "s": "Neustadt", "ll": [9.993, 53.5527], "t": "Prachtpromenade an der Binnenalster mit Alsterpavillon, Anleger der Alsterschiffe und der Alsterfontäne."}, {"k": "volkspark", "n": "Volksparkstadion", "s": "Bahrenfeld", "ll": [9.8988, 53.5872], "t": "Heimstadion des HSV mit rund 57.000 Plätzen, auch Spielort der EM 2024."}, {"k": "millerntor", "n": "Millerntor-Stadion", "s": "St. Pauli", "ll": [9.9678, 53.5546], "t": "Stadion des FC St. Pauli direkt am Heiligengeistfeld, bekannt für seine besondere Fankultur."}, {"k": "oevel", "n": "Elbstrand Övelgönne", "s": "Othmarschen", "ll": [9.905, 53.543], "t": "Sandstrand an der Elbe mit Blick auf vorbeifahrende Containerschiffe, dazu Strandperle und Museumshafen Övelgönne."}, {"k": "treppen", "n": "Treppenviertel Blankenese", "s": "Blankenese", "ll": [9.803, 53.5585], "t": "Verwinkeltes Viertel am Elbhang mit fast 5.000 Stufen, alten Kapitänshäusern und Blick auf die Elbe."}, {"k": "chile", "n": "Chilehaus", "s": "Hamburg-Altstadt", "ll": [10.001, 53.5484], "t": "Kontorhaus von 1924, dessen spitze Ostseite an einen Schiffsbug erinnert. Teil des UNESCO-Welterbes."}, {"k": "koehl", "n": "Köhlbrandbrücke", "s": "Waltershof", "ll": [9.933, 53.5265], "t": "1974 eröffnete Brücke über den Köhlbrand und eine der Ikonen des Hafens; ein Neubau soll sie ersetzen. Für Fußgänger und Radfahrer gesperrt – am besten mit Bus oder Auto oder vom Wasser aus ansehen."}, {"k": "stadtpark", "n": "Stadtpark & Planetarium", "s": "Winterhude", "ll": [10.009, 53.5935], "t": "Großer Volkspark in Winterhude mit Stadtparksee, Freilichtbühne und dem Planetarium im alten Wasserturm."}, {"k": "ohlsdorf", "n": "Ohlsdorfer Friedhof", "s": "Ohlsdorf", "ll": [10.043, 53.623], "t": "Einer der größten Parkfriedhöfe der Welt, mit alten Bäumen, Skulpturen und Gräbern vieler bekannter Hamburgerinnen und Hamburger."}, {"k": "dom", "n": "Hamburger Dom", "s": "St. Pauli", "ll": [9.972, 53.5565], "t": "Norddeutschlands größtes Volksfest auf dem Heiligengeistfeld – dreimal im Jahr als Frühlings-, Sommer- und Winterdom."}, {"k": "bunker", "n": "Energiebunker", "s": "Wilhelmsburg", "ll": [10.008, 53.504], "t": "Ehemaliger Flakbunker aus dem Zweiten Weltkrieg, heute ein Kraftwerk für erneuerbare Energie. Oben gibt es in 30 m Höhe ein Café mit Rundum-Aussichtsterrasse."}, {"k": "tvturm", "n": "Fernsehturm", "s": "St. Pauli", "ll": [9.9785, 53.5632], "t": "Der Heinrich-Hertz-Turm ist mit rund 280 m das höchste Bauwerk Hamburgs. Aussichtsplattform und Drehrestaurant sind seit 2001 geschlossen, eine Wiedereröffnung ist geplant."}, {"k": "kunst", "n": "Kunsthalle", "s": "Hamburg-Altstadt", "ll": [10.0035, 53.5557], "t": "Eines der größten Kunstmuseen Deutschlands, direkt am Hauptbahnhof – mit Werken vom Mittelalter bis zur Gegenwart, u. a. von Caspar David Friedrich."}, {"k": "rickmer", "n": "Rickmer Rickmers", "s": "Neustadt", "ll": [9.97307, 53.5444], "t": "Dreimaster von 1896 mit grünem Rumpf, seit 1983 Museumsschiff an den Landungsbrücken. An Bord geht es um die Geschichte der großen Frachtsegler."}, {"k": "schanze", "n": "Wasserturm Sternschanze", "s": "Sternschanze", "ll": [9.970611, 53.56465], "t": "Der Wasserturm im Sternschanzenpark ist heute ein Hotel. Ringsherum liegt das lebendige Schanzenviertel mit Cafés, Bars und kleinen Läden."}, {"k": "jenisch", "n": "Jenischpark", "s": "Othmarschen", "ll": [9.87, 53.552], "t": "Hamburgs ältester Landschaftspark am Elbhang, mit dem klassizistischen Jenisch-Haus und dem Ernst-Barlach-Haus. Von der Anhöhe sieht man die Schiffe auf der Elbe."}, {"k": "schloss", "n": "Bergedorfer Schloss", "s": "Bergedorf", "ll": [10.2124, 53.4895], "t": "Hamburgs einziges erhaltenes Schloss, ursprünglich eine Wasserburg an der Bille. Heute zeigt das Bergedorf Museum dort die Geschichte der Region, mit Café und Schlosspark."}, {"k": "faehre", "n": "Zollenspieker Fährhaus", "s": "Kirchwerder", "ll": [10.184, 53.3966], "t": "Am südlichsten Punkt Hamburgs: Das Fährhaus mit Grundmauern von 1252 war Zollstation, Fähr- und Gasthaus. Von hier setzt Hamburgs letzte Autofähre über die Elbe nach Hoopte über."}];
 const HICON={"elphi": "<path d=\"M4 21v-9h16v9M3 21h18M4 12c1.5-3 3-4 4.5-2.5C10 7 11.5 6 13 8.5c1.5-2 3-2 4 0 1-1 2.2-.5 3 1\"/><path d=\"M7 15h2M11 15h2M15 15h2M7 18h2M11 18h2M15 18h2\"/>", "michel": "<path d=\"M12 2v2M12 4l2 5h-4zM10 9h4v4h-4zM9 13h6v8H9zM6 21h12\"/><circle cx=\"12\" cy=\"11\" r=\".6\"/>", "rathaus": "<path d=\"M3 21h18M4 21v-8h16v8M3 13l9-4 9 4M12 9V4M10.5 6h3M7 21v-5M10 21v-5M14 21v-5M17 21v-5\"/>", "speicher": "<path d=\"M3 18V9l3-3 3 3 3-3 3 3 3-3 3 3v9M3 18h18M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1M6 11v2M12 11v2M18 11v2\"/>", "landung": "<path d=\"M2 17h20M4 17v-5h16v5M7 12V8h2v4M15 12V8h2v4M8 8V5M16 8V5M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1\"/>", "tunnel": "<path d=\"M4 20v-8a8 8 0 0 1 16 0v8M8 20v-7a4 4 0 0 1 8 0v7M2 20h20\"/>", "fisch": "<path d=\"M3 12c3-5 10-6 14-1l4-3v8l-4-3c-4 5-11 4-14-1z\"/><circle cx=\"7.5\" cy=\"11\" r=\".6\"/>", "planten": "<circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v11M12 17c-3 0-5-2-5-4 3 0 5 2 5 4zM12 19c3 0 5-2 5-4-3 0-5 2-5 4zM12 3v1.5M16 8h-1.5M8 8h1.5M14.8 5.2l-1 1M9.2 5.2l1 1\"/>", "reeper": "<path d=\"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z\"/><path d=\"M3 4l1.5 1.5M21 4l-1.5 1.5M12 1.5v2\"/>", "hagen": "<path d=\"M4 18v-6c0-3 2.5-5 6-5h4c3 0 5 2 5 5v2c0 1.5.8 3 2 3.5M7 18v-3M11 18v-3M16 18v-4M14 8c-1.5 1-1.5 4 .5 5\"/><circle cx=\"17\" cy=\"10.5\" r=\".6\"/>", "miwula": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"12\" rx=\"3\"/><path d=\"M5 11h14M9 4v7M15 4v7M8 19l-2 2M16 19l2 2M8 16v3h8v-3\"/>", "alster": "<path d=\"M12 3v13M12 4l6 11h-6M11 6l-5 9h5M4 17h16l-2 3H6z\"/>", "jungfern": "<path d=\"M12 20V4M12 8c-3 0-5 2-6 5M12 8c3 0 5 2 6 5M12 5c-2 0-3 1-4 2.5M12 5c2 0 3 1 4 2.5M4 20h16\"/>", "volkspark": "<ellipse cx=\"12\" cy=\"12\" rx=\"9\" ry=\"6\"/><ellipse cx=\"12\" cy=\"12\" rx=\"5\" ry=\"2.5\"/><path d=\"M12 9.5v5\"/>", "millerntor": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7l4 3-1.5 4.5h-5L8 10zM12 7V3M16 10l3.5-1.5M14.5 14.5l2.5 3.5M9.5 14.5L7 18M8 10L4.5 8.5\"/>", "oevel": "<path d=\"M3 11a9 7 0 0 1 18 0zM12 11v9M3 21h18M12 4v0\"/>", "treppen": "<path d=\"M3 21h4v-3h4v-3h4v-3h4V9M14 9l3-3 3 3v3h-6z\"/>", "chile": "<path d=\"M3 20h18L14 5H3zM6 9h8M6 12h10M6 15h12M6 18h13\"/>", "koehl": "<path d=\"M2 16h20M7 16V4M17 16V4M7 5l-5 9M7 5l5 9M17 5l-5 9M17 5l5 9M4 20c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1\"/>", "stadtpark": "<path d=\"M8 21V10h8v11M6 21h12M8 10a4 4 0 0 1 8 0M10 21v-4h4v4M12 6V4\"/>", "ohlsdorf": "<path d=\"M12 21v-6M12 15l-3-2M12 15l3-3M12 3a6 6 0 0 0-6 6 4 4 0 0 0 1 2.6A4 4 0 0 0 12 17a4 4 0 0 0 5-5.4A4 4 0 0 0 18 9a6 6 0 0 0-6-6z\"/>", "dom": "<circle cx=\"12\" cy=\"10\" r=\"7\"/><circle cx=\"12\" cy=\"10\" r=\"1.2\"/><path d=\"M12 3v14M5 10h14M7 5l10 10M17 5L7 15M9 21l3-11 3 11M7 21h10\"/>", "bunker": "<path d=\"M5 21V7h14v14M4 7h16M7 7V4h3v3M14 7V4h3v3M13 10l-3 5h4l-3 5M3 21h18\"/>", "tvturm": "<path d=\"M12 2v5M10 7h4l-.5 3h-3zM11 10h2l1 11h-4zM8 21h8M9 8.5h6\"/>", "kunst": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"1\"/><rect x=\"6\" y=\"8\" width=\"12\" height=\"8\"/><path d=\"M6 16l4-4 3 3 2-2 3 3\"/>", "rickmer": "<path d=\"M3 16h18l-2 4H5zM7 16V5M12 16V3M17 16V5M5 7h4M10 5h4M15 7h4M5 11h4M10 9h4M15 11h4\"/>", "schanze": "<path d=\"M9 21V10h6v11M7 21h10M7 10h10l-1-4H8zM10 6V4h4v2M11 13h2M11 17h2\"/>", "jenisch": "<path d=\"M3 21h18M12 21V10h8v11M11 10h10M15 13h2M15 17h2M6 21v-5M6 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\"/>", "schloss": "<path d=\"M4 21V9h3V6h2v3h2V6h2v3h2V6h2v3h3v12M2 21h20M10 21v-5a2 2 0 0 1 4 0v5M4 9h16\"/>", "faehre": "<path d=\"M3 15h18l-2 4H5zM6 15v-4h9l3 4M9 11V8h4v3M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1\"/>"};
 const hIc=(k,cls)=>`<svg viewBox="0 0 24 24" class="${cls||'hi'}" aria-hidden="true">${HICON[k]||''}</svg>`;
-let colFixed=false,hlv={},hsel=null,hsAlsoFor=null;
+let colFixed=false,hlv={},hsel=null,hsAlsoFor=null,hdraft=null;
 const hOf=uid=>hlv[uid]||{};
 const hCount=uid=>HL.filter(x=>hOf(uid)[x.k]).length;
 function saveHl(k,val){if(!me||!db)return;const cur={...hOf(me)};if(val)cur[k]=val;else delete cur[k];hlv[me]=cur;renderAll();renderHSheet();
@@ -1341,8 +1349,8 @@ function renderHl(){
   $('#hlG').innerHTML=HL.map(x=>{const v=H[x.k];return `<button class="hc${v?' ok':''}" data-h="${x.k}"><span class="hcic">${hIc(x.k)}</span><b>${esc(x.n)}</b><small>${esc(x.s)}${v?' · ✓'+(v.d?' '+esc(fmtD(v.d)):''):''}</small></button>`}).join('');
 }
 const hsheet=$('#hsheet');
-function openHl(k){setTimeout(syncHist,0);hsel=k;renderHSheet();hsheet.classList.add('open')}
-function closeHl(){setTimeout(syncHist,0);hsel=null;hsheet.classList.remove('open')}
+function openHl(k){setTimeout(syncHist,0);hdraft=null;hsel=k;renderHSheet();hsheet.classList.add('open')}
+function closeHl(){setTimeout(syncHist,0);if(hdraft){hdraft=null;toast('Nicht gespeichert – es fehlte ein Datum')}hsel=null;hsheet.classList.remove('open')}
 function renderHlPhoto(){const box=$('#hsPh'),own=mine(),v=hsel&&hOf(viewing)[hsel];if(!v){box.innerHTML='';$('#hsPhBox').style.display='none';return}
   $('#hsPhBox').style.display=v.p||own?'':'none';
   if(!v.p){box.innerHTML=own?'<div class="phr"><button class="btn2" data-ph="add">📷 Foto hinzufügen</button></div>':'';return}
@@ -1361,15 +1369,16 @@ $('#hsPhIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';cons
     await setDoc(doc(db,'photos',id),{uid:me,vid:'h'+k,n:'highlight-'+k,data,ts:Date.now()});
     phCache[id]=data;if(!v.p)saveHl(k,{...hOf(me)[k],p:1});else renderHlPhoto();toast('Foto gespeichert')}
   catch(err){toast(err&&err.code==='permission-denied'?'Fotos sind in den Firestore-Regeln noch nicht freigeschaltet.':'Foto konnte nicht gespeichert werden.');renderHlPhoto()}};
-function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine(),v=hOf(viewing)[x.k];
+function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine(),dr=own&&hdraft&&hdraft.k===x.k?hdraft.v:null,v=dr||hOf(viewing)[x.k];
   $('#hsIc').innerHTML=hIc(x.k);$('#hsN').textContent=x.n;$('#hsT').textContent=x.t||'';$('#hsS').innerHTML=`<button class="lnk" data-go="${esc(x.s)}" style="min-height:0;padding:0">${esc(x.s)}</button>`;
-  const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
-  $('#hsDateBox').style.display=v?'':'none';$('#hsdone').style.display=v&&own?'':'none';renderHlPhoto();
+  const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=dr?'Neuer Eintrag – Datum eintragen und speichern':v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
+  $('#hsDateBox').style.display=v?'':'none';$('#hsdone').style.display=v&&own?'':'none';renderHlPhoto();if(dr)$('#hsPhBox').style.display='none';
+  $('#hsdone .sdm').textContent=dr?'Noch nicht gespeichert':'✓ Wird automatisch gespeichert';$('#hsdone .sdx').style.display=dr?'':'none';$('#hsok').textContent=dr?'Speichern':'Fertig';
   {const others=Object.keys(members).filter(id=>id!==viewing),ws=new Set(v&&v.w||[]),shown=own?others:others.filter(id=>ws.has(id));$('#hsWithBox').style.display=v&&shown.length?'':'none';
    $('#hsWith').innerHTML=shown.map(id=>`<button data-u="${esc(id)}" class="${ws.has(id)?'on':''}" ${own?'':'disabled'}><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}</button>`).join('')}
-  const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
+  const sv=vs(me,x.s);$('#hsAlsoBox').style.display=(v&&!dr)||!own?'none':'flex';
   if(!v&&hsAlsoFor!==x.k){hsAlsoFor=x.k;$('#hsAlso').checked=!sv.length}
-  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';if(document.activeElement!==$('#hstxt')){$('#hstxt').value=v?dShow(v.d):'';$('#hshint').textContent='';$('#hshint').classList.remove('err')}$('#hstxt').disabled=!own;
+  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';if(document.activeElement!==$('#hstxt')){$('#hstxt').value=v?dShow(v.d):'';const miss=own&&v&&!v.d&&!dr;$('#hshint').textContent=miss?'Datum fehlt – bitte ergänzen':'';$('#hshint').classList.toggle('err',!!miss)}$('#hstxt').disabled=!own;
   const who=Object.keys(members).filter(u=>hOf(u)[x.k]);
   $('#hsWho').innerHTML=who.length?'<span>Schon hier gewesen:</span>'+who.map(u=>{const d=hOf(u)[x.k].d;return `<button data-u="${esc(u)}"><i style="background:${okColor(members[u].color)}"></i>${esc(members[u].name)}${u===me?' (du)':''}${d?`<small>${esc(fmtD(d))}</small>`:''}</button>`}).join(''):(Object.keys(members).length?'<span>Noch niemand aus der Gruppe war hier.</span>':'');
 }
@@ -1383,14 +1392,20 @@ window.addEventListener('popstate',()=>{if(!hPushed)return;hPushed=false;hFromPo
   setTimeout(()=>{hFromPop=false;syncHist()},0)});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#sheet,#hsheet,#map,#toast,#intro,#gate'))return;if(sel&&sheet.classList.contains('open'))closeSheet();if(hsel)closeHl()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();else if(sel)closeSheet()}});
-$('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old));if(v.p)setTimeout(()=>{if(!hOf(me)[k]&&db){delete phCache[phId(me,'h'+k)];deleteDoc(doc(db,'photos',phId(me,'h'+k))).catch(()=>{})}},9000)}else{const x=HL.find(y=>y.k===hsel),d='',vid=newId(),also=$('#hsAlso').checked&&x;saveHl(hsel,{d,ts:Date.now(),...(also?{vid}:{})});
-    if(also){saveVisits(x.s,[...vs(me,x.s),{id:vid,a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
+$('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;if(hdraft&&hdraft.k===hsel){hdraft=null;renderHSheet();return}const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old));if(v.p)setTimeout(()=>{if(!hOf(me)[k]&&db){delete phCache[phId(me,'h'+k)];deleteDoc(doc(db,'photos',phId(me,'h'+k))).catch(()=>{})}},9000)}else{hdraft={k:hsel,v:{d:'',w:[],ts:Date.now()}};renderHSheet()}};
+function saveHlDraft(){if(!hdraft||hdraft.k!==hsel||!mine())return;const x=HL.find(y=>y.k===hsel),r=parseD($('#hstxt').value),hn=$('#hshint');
+  if(!r.ok||!r.d){hn.classList.add('err');hn.textContent=r.ok?DREQ:r.msg;$('#hstxt').focus();return}
+  const d=r.d,w=hdraft.v.w||[],ts=Date.now(),vid=newId(),also=$('#hsAlso').checked&&x;hdraft=null;
+  saveHl(x.k,{d,ts,...(w.length?{w}:{}),...(also?{vid}:{})});
+  if(also)saveVisits(x.s,[...vs(me,x.s),{id:vid,a:'Sightseeing',t:x.n,d,w,ts}],true);
+  toast(also?x.n+' und '+x.s+' abgehakt':x.n+' abgehakt');closeHl()}
+$('#hsdone .sdx').onclick=()=>{hdraft=null;renderHSheet()};
 function syncHlVisit(k,patch){const x=HL.find(y=>y.k===k),v=hOf(me)[k];if(!x||!v)return;const arr=vs(me,x.s);
   const id=v.vid&&arr.some(z=>z.id===v.vid)?v.vid:(arr.filter(z=>z.a==='Sightseeing'&&z.t===x.n).pop()||{}).id;if(!id)return;
   saveVisits(x.s,arr.map(z=>z.id===id?{...z,...patch}:z),true)}
-const hsSet=d=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v){saveHl(hsel,{...v,d});syncHlVisit(hsel,{d})}};
+const hsSet=d=>{if(!hsel||!mine())return;if(hdraft&&hdraft.k===hsel){hdraft.v.d=d;return}const v=hOf(me)[hsel];if(v){saveHl(hsel,{...v,d});syncHlVisit(hsel,{d})}};
 dateField($('#hstxt'),$('#hshint'),hsSet);
-$('#hsWith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!hsel||!mine())return;const v=hOf(me)[hsel];if(!v)return;const s=new Set(v.w||[]);s.has(b.dataset.u)?s.delete(b.dataset.u):s.add(b.dataset.u);saveHl(hsel,{...v,w:[...s]});syncHlVisit(hsel,{w:[...s]})};
+$('#hsWith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!hsel||!mine())return;if(hdraft&&hdraft.k===hsel){const s=new Set(hdraft.v.w);s.has(b.dataset.u)?s.delete(b.dataset.u):s.add(b.dataset.u);hdraft.v.w=[...s];renderHSheet();return}const v=hOf(me)[hsel];if(!v)return;const s=new Set(v.w||[]);s.has(b.dataset.u)?s.delete(b.dataset.u):s.add(b.dataset.u);saveHl(hsel,{...v,w:[...s]});syncHlVisit(hsel,{w:[...s]})};
 $('#hsS').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeHl();openSheet(b.dataset.go);focusOn(b.dataset.go)}};
 $('#hsWho').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 let hlPts=null;
