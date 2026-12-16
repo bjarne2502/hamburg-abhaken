@@ -180,6 +180,10 @@ body.nofl{overflow:hidden}
 .first{margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
 .first b{color:var(--ink)}
 .first:empty{display:none}
+#sph img{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:12px;background:var(--open);cursor:zoom-in}
+#sph img.big{max-height:none;object-fit:contain;cursor:zoom-out}
+#sph .phr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+#sph .ph0{min-height:44px;color:var(--mute);font-size:14px;display:flex;align-items:center}
 .hml{margin-top:10px;color:var(--ink)}
 .hmb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .hmb button{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--bg);font-size:14px;color:var(--ink)}
@@ -216,6 +220,7 @@ select.inp{appearance:auto}
         <input class="inp" id="syear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="Jahr" aria-label="Jahr">
       </div>
       <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
+      <div id="sphBox"><div class="lbl">Foto</div><div id="sph"></div><input type="file" id="sphIn" accept="image/*" hidden></div>
     </div>
     <div class="vact" id="vact"><button class="btn2" id="vadd">+ Weiterer Besuch</button><button class="lnk" id="vdel">Diesen Besuch löschen</button></div>
     <details class="prof" id="sprof"><summary id="sprofS"></summary><div id="sprofB"></div></details>
@@ -672,6 +677,35 @@ $('#sclose').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)closeSheet()});
 const nameOf=uid=>(members[uid]&&members[uid].name)||'?';
 const vShort=v=>[v.d?fmtD(v.d):'ohne Datum',actL(v.a)].filter(Boolean).join(' · ');
+const phCache={};
+const phId=(uid,vid)=>uid+'_'+String(vid).replace(/[^A-Za-z0-9]/g,'');
+async function loadPhoto(uid,vid){const id=phId(uid,vid);if(id in phCache)return phCache[id];if(!db)return null;
+  try{const s=await getDoc(doc(db,'photos',id));phCache[id]=s.exists()?String(s.data().data||''):'';}catch(e){phCache[id]=null}return phCache[id]}
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{let w=im.naturalWidth,hh=im.naturalHeight;const m=900,k=Math.min(1,m/Math.max(w,hh));w=Math.round(w*k);hh=Math.round(hh*k);
+    const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(im,0,0,w,hh);URL.revokeObjectURL(url);
+    let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>230000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}res(d)};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Bild nicht lesbar'))};im.src=url})}
+function renderPhoto(){const box=$('#sph'),v=curV(),own=mine();if(!v){box.innerHTML='';return}
+  $('#sphBox').style.display=v.p||own?'':'none';
+  if(!v.p){box.innerHTML=own?'<div class="phr"><button class="btn2" data-ph="add">📷 Foto hinzufügen</button></div>':'';return}
+  const id=phId(viewing,v.id),c=phCache[id];
+  const ctl=own?'<div class="phr"><button class="btn2" data-ph="add">Foto ersetzen</button><button class="lnk" data-ph="del">Foto entfernen</button></div>':'';
+  if(c){box.innerHTML=`<img src="${c}" alt="Foto vom Besuch in ${esc(sel)}">`+ctl;return}
+  box.innerHTML='<div class="ph0">'+(c===null?'Foto konnte nicht geladen werden.':c===''?'Foto nicht gefunden.':'Foto wird geladen …')+'</div>'+ctl;
+  if(c===undefined){const s=sel,vid=v.id;loadPhoto(viewing,vid).then(()=>{if(sel===s&&curV()&&curV().id===vid)renderPhoto()})}}
+$('#sph').onclick=e=>{const im=e.target.closest('img');if(im){im.classList.toggle('big');return}
+  const b=e.target.closest('[data-ph]');if(!b||!mine())return;
+  if(b.dataset.ph==='add')$('#sphIn').click();
+  else if(confirm('Foto wirklich entfernen?'))removePhoto(sel,curV())};
+$('#sphIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';const v=curV(),n=sel;if(!f||!v||!mine()||!db)return;
+  $('#sph').innerHTML='<div class="ph0">Foto wird verkleinert und hochgeladen …</div>';
+  try{const data=await shrink(f),id=phId(me,v.id);
+    await setDoc(doc(db,'photos',id),{uid:me,vid:String(v.id),n:slug(n),data,ts:Date.now()});
+    phCache[id]=data;if(!v.p)saveVisits(n,vs(me,n).map(x=>x.id===v.id?{...x,p:1}:x));else renderPhoto();toast('Foto gespeichert')}
+  catch(err){toast(err&&err.code==='permission-denied'?'Fotos sind in den Firestore-Regeln noch nicht freigeschaltet.':'Foto konnte nicht gespeichert werden.');renderPhoto()}};
+function removePhoto(n,v){if(!v||!db)return;const id=phId(me,v.id);delete phCache[id];
+  deleteDoc(doc(db,'photos',id)).catch(()=>{});saveVisits(n,vs(me,n).map(x=>{if(x.id!==v.id)return x;const y={...x};delete y.p;return y}))}
 function renderSheet(){
   if(!sel)return;const f=byN[sel],own=mine(),arr=vs(viewing,sel),v=curV();
   if(v)selV=v.id;
@@ -705,6 +739,7 @@ function renderSheet(){
   const hl=[hm.length?'⌂ Wohnort von '+hm.join(', '):'',fvl.length?'★ Lieblingsstadtteil von '+fvl.join(', '):''].filter(Boolean).join('<br>');
   const mb=me&&members[me]?`<div class="hmb"><button data-hm="home" class="${members[me].home===sel?'on':''}">⌂ Hier wohne ich</button><button data-hm="fav" class="${members[me].fav===sel?'on':''}">★ Mein Lieblingsstadtteil</button></div>`:'';
   $('#sfirst').innerHTML=wl+(ft?`<div style="margin-top:8px">${ft}</div>`:'')+(hl?`<div class="hml">${hl}</div>`:'');
+  renderPhoto();
   renderProf(sel);
 }
 const nf=(v,d=0)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -752,7 +787,7 @@ function firstOf(n){let best=null;for(const uid in progress){if(!members[uid])co
 
 /* ---------- Schreiben ---------- */
 let db=null,auth=null,saveMember=null;
-const cleanV=v=>({id:String(v.id||newId()),a:String(v.a||''),t:String(v.t||'').slice(0,140),d:String(v.d||''),w:(v.w||[]).filter(x=>typeof x==='string').slice(0,20),ts:typeof v.ts==='number'?v.ts:Date.now()});
+const cleanV=v=>({id:String(v.id||newId()),a:String(v.a||''),t:String(v.t||'').slice(0,140),d:String(v.d||''),w:(v.w||[]).filter(x=>typeof x==='string').slice(0,20),ts:typeof v.ts==='number'?v.ts:Date.now(),...(v.p?{p:1}:{})});
 function saveVisits(n,arr,force){
   if((!mine()&&!force)||!db)return;
   const k=slug(n),ref=doc(db,'progress',me);
@@ -768,6 +803,7 @@ function addVisit(){const v={id:newId(),a:'',t:'',d:today(),w:[],ts:Date.now()};
 $('#tog').onclick=()=>{if(!mine()||vs(me,sel).length)return;addVisit()};
 $('#vadd').onclick=()=>{if(mine())addVisit()};
 $('#vdel').onclick=()=>{if(!mine())return;const n=sel,v=curV();if(!v)return;const old=vs(me,n);selV=null;saveVisits(n,old.filter(x=>x.id!==v.id));
+  if(v.p)setTimeout(()=>{if(!vs(me,n).some(x=>x.id===v.id)&&db)deleteDoc(doc(db,'photos',phId(me,v.id))).catch(()=>{})},9000);
   toast(old.length>1?'Besuch gelöscht':n+' wieder offen',()=>{selV=v.id;saveVisits(n,old)})};
 $('#vlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;selV=b.dataset.v;renderSheet()};
 $('#chips').onclick=e=>{if(e.target.dataset.more){chipsOpen=e.target.dataset.more==='1';renderSheet();return}const a=e.target.dataset.a;if(!a||!mine())return;const v=curV();if(!v)return;patchV({a:v.a===a?'':a})};
@@ -887,7 +923,7 @@ function renderFeed(){
     if(x.hl){const d=String(x.v.d||''),vt=x.v.ts>1e11?x.v:{d};const inf=[x.hl.s,d&&x.v.ts>1e11&&d!==ymd(new Date(x.v.ts))?'am '+fmtD(d):''].filter(Boolean).join(' · ');
       return `<button class="fe" data-u="${esc(x.uid)}" data-h="${x.hl.k}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat das Highlight <b>${esc(x.hl.n)}</b> abgehakt</span><time>${esc(ago(vt))}</time><small>★ ${esc(inf)}</small></button>`}
     const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
-    const det=[visitInfo(x.v),actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t].filter(Boolean).join(' · ');
+    const det=[visitInfo(x.v),actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t,x.v.p?'📷':''].filter(Boolean).join(' · ');
     const fv=firstOf(x.n),first=fv&&fv.uid===x.uid&&fv.id===x.v.id,again=vs(x.uid,x.n)[0].id!==x.v.id;
     return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> ${again?'wieder besucht':'abgehakt'}${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`};
   $('#feed').innerHTML=items.slice(0,15).map(x=>`<div class="fw">${feHtml(x)}${likeBtn(x)}</div>`).join('')||'<p class="empty">Noch keine Einträge.</p>';
@@ -1377,7 +1413,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
   $('#jOut').onclick=$('#logout').onclick=()=>signOut(auth);
   $('#pdel').onclick=async()=>{if(!me)return;
     if(!confirm('Wirklich dein Profil mit allen Stadtteilen, Besuchen und Highlights löschen? Das kann nicht rückgängig gemacht werden.'))return;
-    try{const u=auth.currentUser;await deleteDoc(doc(db,'progress',me));await deleteDoc(doc(db,'members',me));lsSet('hhIntro','');
+    try{const u=auth.currentUser;for(const n in (progress[me]||{}))for(const v of progress[me][n])if(v.p)await deleteDoc(doc(db,'photos',phId(me,v.id))).catch(()=>{});await deleteDoc(doc(db,'progress',me));await deleteDoc(doc(db,'members',me));lsSet('hhIntro','');
       try{await deleteUser(u)}catch(e){await signOut(auth)}
     }catch(e){$('#pmsg').textContent='Löschen fehlgeschlagen ('+(e.code||e)+')'}};
 
@@ -1422,7 +1458,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
-      const hq={},lq={};snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o;const hh=(d.data()||{}).h||{},ho={};for(const x of HL){const v=hh[x.k];if(v&&typeof v==='object')ho[x.k]={d:String(v.d||''),ts:typeof v.ts==='number'?v.ts:0}}hq[d.id]=ho;const ll=(d.data()||{}).l||{},lo={};for(const k in ll)if(/^[A-Za-z0-9_]{1,200}$/.test(k))lo[k]=1;lq[d.id]=lo});
+      const hq={},lq={};snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0,...(x.p?{p:1}:{})}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o;const hh=(d.data()||{}).h||{},ho={};for(const x of HL){const v=hh[x.k];if(v&&typeof v==='object')ho[x.k]={d:String(v.d||''),ts:typeof v.ts==='number'?v.ts:0}}hq[d.id]=ho;const ll=(d.data()||{}).l||{},lo={};for(const k in ll)if(/^[A-Za-z0-9_]{1,200}$/.test(k))lo[k]=1;lq[d.id]=lo});
       progress=p;hlv=hq;likes=lq;renderAll();
       setStore(snap.metadata.hasPendingWrites?'Wird abgeglichen …':snap.metadata.fromCache?'Offline – wird abgeglichen, sobald Netz da ist':'Abgeglichen auf allen Geräten');
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
