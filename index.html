@@ -72,7 +72,7 @@ h1{font-size:clamp(34px,7vw,52px)}
     </div>
     <div class="score abonly"><b class="big" id="cnt">0</b><span>von 104 Stadtteilen</span></div>
   </div>
-  <div class="wrap"><div class="abonly"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div></div><div class="modes" id="modes" role="tablist"><button data-m="ab" role="tab">Abhaken</button><button data-m="vgl" role="tab">Vergleichen</button></div><div class="people" id="people"></div><div class="vgbar vgonly" id="vgBar"><select class="inp" id="vgMet" aria-label="Kennzahl"></select><div class="vleg" id="vgLeg"></div></div><div class="cmprow abonly"><button class="cmpb" id="shareBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Bild teilen</button><button class="cmpb" id="animBtn" hidden><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>Zeitraffer</span></button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
+  <div class="wrap"><div class="abonly"><div class="bar"><i id="pbar"></i></div><div class="store" id="store">Lade …</div></div><div class="modes" id="modes" role="tablist"><button data-m="ab" role="tab">Abhaken</button><button data-m="vgl" role="tab">Vergleichen</button></div><div class="people" id="people"></div><div class="vgbar vgonly" id="vgBar"><select class="inp" id="vgMet" aria-label="Kennzahl"></select><div class="vleg" id="vgLeg"></div></div><div class="cmprow abonly"><button class="cmpb" id="shareBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Bild teilen</button><button class="cmpb" id="revBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span id="revL"></span></button><button class="cmpb" id="animBtn" hidden><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>Zeitraffer</span></button><button class="cmpb" id="cmpBtn" hidden></button><div class="legend" id="legend"></div></div></div>
 </header>
 
 <style>
@@ -233,6 +233,17 @@ h2.t{font-size:32px;margin-bottom:14px}
 .rkr span{font-variant-numeric:tabular-nums;font-weight:600}
 .rkr .bar{grid-column:2/-1;margin:0;height:8px}
 .feed{display:grid;gap:2px}
+.gz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.gz b{font:700 30px/1 "Barlow Condensed",Inter,sans-serif}
+.gz span{color:var(--mute);font-size:14px;margin-left:6px}
+.gz .bar{height:10px;margin-top:8px}
+.gz .bar i{background:linear-gradient(90deg,var(--done),#e07b00)}
+.gz small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.fw{position:relative}
+.fw .fe small{padding-right:64px}
+.lk{position:absolute;right:6px;bottom:6px;min-height:32px;min-width:44px;padding:0 9px;border-radius:16px;border:1px solid var(--line);background:var(--bg);font-size:14px;color:var(--mute)}
+.lk.on{border-color:var(--done);color:var(--done);background:var(--redsoft);font-weight:600}
+.lk:disabled{opacity:1;cursor:default}
 .fe{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .fe i{width:10px;height:10px;border-radius:50%;align-self:center}
 .fe small{grid-column:2/-1;color:var(--mute);font-size:13px}
@@ -311,7 +322,7 @@ body.vgl .prof{border-top:0;margin-top:6px}
   <p class="vgnote" id="vgYouN"></p>
   <div class="yvw" id="vgYou"></div>
 </div></section>
-<section class="blk abonly"><div class="wrap"><h2 class="t">Rangliste</h2><div class="rk" id="rank"></div></div></section>
+<section class="blk abonly"><div class="wrap"><h2 class="t">Rangliste</h2><div class="gz" id="gz"></div><div class="seg" id="rkMode" style="display:inline-flex;margin:4px 0 10px"><button data-r="all" class="on">Gesamt</button><button data-r="year" id="rkYearB"></button></div><p class="vgnote" id="rkNote" hidden></p><div class="rk" id="rank"></div></div></section>
 <section class="blk abonly"><div class="wrap"><h2 class="t">Neuigkeiten</h2><div class="feed" id="feed"></div></div></section>
 <section class="blk abonly"><div class="wrap"><h2 class="t">Bezirke</h2><div class="bzl" id="bzl"></div></div></section>
 
@@ -822,11 +833,21 @@ function renderTop(){
   const ids=Object.keys(members).sort((a,b)=>(a===me?-1:b===me?1:0)||count(b)-count(a));
   $('#people').innerHTML=ids.map(id=>`<button data-u="${esc(id)}" class="${id===viewing?'on':''}"><i style="background:${okColor(members[id].color)}"></i>${esc(members[id].name)}${id===me?' (du)':''}</button>`).join('');
 }
+const RY=new Date().getFullYear();
+const vYear=v=>{const d=String(v.d||'');if(/^\d{4}/.test(d))return +d.slice(0,4);return v.ts>1e11?new Date(v.ts).getFullYear():null};
+const yCount=(uid,y)=>{const P=progress[uid]||{};let c=0;for(const n in P)if(P[n].some(v=>vYear(v)===y))c++;return c};
+let rkMode='all';
+function renderGoal(){const all=new Set();for(const u in progress){if(!members[u])continue;for(const n in progress[u])all.add(n)}
+  const k=all.size,ids=Object.keys(members);
+  $('#gz').innerHTML=ids.length>1?`<b>${k}</b><span>von 104 Stadtteilen hat die Gruppe zusammen geschafft</span><div class="bar"><i style="width:${k/104*100}%"></i></div><small>${k>=104?'Ganz Hamburg – gemeinsam geschafft!':'Noch '+(104-k)+' Stadtteile, in denen noch niemand von euch war.'}</small>`:'';}
 function renderRank(){
-  const ids=Object.keys(members).sort((a,b)=>count(b)-count(a)||nameOf(a).localeCompare(nameOf(b)));
+  renderGoal();$('#rkYearB').textContent=String(RY);for(const b of $('#rkMode').children)b.classList.toggle('on',b.dataset.r===rkMode);
+  $('#rkNote').hidden=rkMode!=='year';$('#rkNote').textContent='Zählt die Stadtteile, die ihr '+RY+' besucht habt – auch wiederholte Besuche.';
+  const cnt=rkMode==='year'?(u=>yCount(u,RY)):count;
+  const ids=Object.keys(members).sort((a,b)=>cnt(b)-cnt(a)||nameOf(a).localeCompare(nameOf(b)));
   let pos=0,last=-1;
   const fc={};for(const f of D.f){const fv=firstOf(f.n);if(fv)fc[fv.uid]=(fc[fv.uid]||0)+1}
-  $('#rank').innerHTML=ids.map((id,i)=>{const c=count(id);if(c!==last){pos=i+1;last=c}const col=okColor(members[id].color);
+  $('#rank').innerHTML=ids.map((id,i)=>{const c=cnt(id);if(c!==last){pos=i+1;last=c}const col=okColor(members[id].color);
     return `<button class="rkr${id===viewing?' on':''}" data-u="${esc(id)}"><span class="pos">${pos}</span><b>${esc(members[id].name)}${id===me?' (du)':''}</b><span>${c}</span><div class="bar"><i style="width:${c/104*100}%;background:${col}"></i></div><small>${[fc[id]?fc[id]+' '+(fc[id]===1?'Erstbesuch':'Erstbesuche'):'',(()=>{const k=achievements(id).filter(a=>a.ok).length;return k?k+' '+(k===1?'Erfolg':'Erfolge'):''})(),hCount(id)?hCount(id)+(hCount(id)===1?' Highlight':' Highlights'):''].filter(Boolean).join(' · ')}</small></button>`}).join('')||'<p class="empty">Noch niemand dabei.</p>';
   renderFeed();
 }
@@ -850,20 +871,28 @@ function visitInfo(v){
   if(/^\d{4}$/.test(d))return 'Besuch im Jahr '+d;
   return d===ymd(new Date(v.ts))?'':'Besuch am '+fmtD(d);
 }
+let likes={};
+const fKey=x=>x.hl?x.uid+'_h_'+x.hl.k:x.uid+'_'+slug(x.n)+'_'+String(x.v.id||'v').replace(/[^A-Za-z0-9]/g,'');
+function likeBtn(x){const k=fKey(x),who=Object.keys(likes).filter(u=>members[u]&&likes[u][k]),mineL=!!(me&&likes[me]&&likes[me][k]),own=x.uid===me;
+  if(own&&!who.length)return '';
+  return `<button class="lk${mineL?' on':''}" data-lk="${esc(k)}" ${own?'disabled':''} title="${esc(who.length?'Gefällt: '+who.map(nameOf).join(', '):'Gefällt mir')}" aria-label="Gefällt mir">👍${who.length?' '+who.length:''}</button>`}
+function saveLike(k,on){if(!me||!db)return;likes[me]={...(likes[me]||{})};if(on)likes[me][k]=Date.now();else delete likes[me][k];renderFeed();
+  updateDoc(doc(db,'progress',me),{['l.'+k]:on?Date.now():deleteField()}).catch(e=>setStore('Speichern fehlgeschlagen ('+(e.code||'Fehler')+')'))}
 function renderFeed(){
   const items=[];
   for(const uid in progress){if(!members[uid])continue;for(const n in progress[uid])for(const v of progress[uid][n]){items.push({uid,n,v,key:(v.ts||0)||Date.parse((/^\d{4}$/.test(v.d||'')?v.d+'-07-01':(v.d||'1970-01-01'))+'T12:00:00')})}}
   for(const uid in hlv){if(!members[uid])continue;for(const x of HL){const v=hlv[uid][x.k];if(v)items.push({uid,hl:x,v,key:(v.ts>1e11?v.ts:0)||Date.parse((v.d||'1970-01-01')+'T12:00:00')})}}
   items.sort((a,b)=>b.key-a.key);
-  $('#feed').innerHTML=items.slice(0,15).map(x=>{
+  const feHtml=x=>{
     if(x.hl){const d=String(x.v.d||''),vt=x.v.ts>1e11?x.v:{d};const inf=[x.hl.s,d&&x.v.ts>1e11&&d!==ymd(new Date(x.v.ts))?'am '+fmtD(d):''].filter(Boolean).join(' · ');
       return `<button class="fe" data-u="${esc(x.uid)}" data-h="${x.hl.k}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat das Highlight <b>${esc(x.hl.n)}</b> abgehakt</span><time>${esc(ago(vt))}</time><small>★ ${esc(inf)}</small></button>`}
     const w=(x.v.w||[]).filter(id=>members[id]).map(nameOf);
     const det=[visitInfo(x.v),actL(x.v.a),w.length?'mit '+w.join(', '):'',x.v.t].filter(Boolean).join(' · ');
     const fv=firstOf(x.n),first=fv&&fv.uid===x.uid&&fv.id===x.v.id,again=vs(x.uid,x.n)[0].id!==x.v.id;
-    return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> ${again?'wieder besucht':'abgehakt'}${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`}).join('')||'<p class="empty">Noch keine Einträge.</p>';
+    return `<button class="fe" data-u="${esc(x.uid)}" data-n="${esc(x.n)}"><i style="background:${okColor(members[x.uid].color)}"></i><span><b>${esc(nameOf(x.uid))}</b> hat <b>${esc(x.n)}</b> ${again?'wieder besucht':'abgehakt'}${first?' – Erstbesuch!':''}</span><time>${esc(ago(x.v))}</time>${det?`<small>${esc(det)}</small>`:''}</button>`};
+  $('#feed').innerHTML=items.slice(0,15).map(x=>`<div class="fw">${feHtml(x)}${likeBtn(x)}</div>`).join('')||'<p class="empty">Noch keine Einträge.</p>';
 }
-$('#feed').onclick=e=>{const b=e.target.closest('.fe');if(!b)return;view(b.dataset.u);if(b.dataset.h){openHl(b.dataset.h);return}openSheet(b.dataset.n);if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
+$('#feed').onclick=e=>{const l=e.target.closest('.lk');if(l){if(!l.disabled)saveLike(l.dataset.lk,!(likes[me]&&likes[me][l.dataset.lk]));return}const b=e.target.closest('.fe');if(!b)return;view(b.dataset.u);if(b.dataset.h){openHl(b.dataset.h);return}openSheet(b.dataset.n);if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 function renderStats(){
   const s=st();
   $('#bzl').innerHTML=BZ.map(b=>{const all=D.f.filter(f=>f.b===b),d=all.filter(f=>s[f.n]).length;
@@ -942,7 +971,7 @@ async function makeImage(){
   return {c,n};
 }
 $('#shareBtn').onclick=async()=>{
-  const b=$('#shareBtn');if(!viewing||!members[viewing])return;b.disabled=true;b.textContent='Bild wird erstellt …';
+  const b=$('#shareBtn');if(!viewing||!members[viewing])return;const bh=b.innerHTML;b.disabled=true;b.textContent='Bild wird erstellt …';
   try{
     const {c,n}=await makeImage();
     const blob=await new Promise(res=>c.toBlob(res,'image/png'));
@@ -955,7 +984,7 @@ $('#shareBtn').onclick=async()=>{
       toast('Bild heruntergeladen');
     }
   }catch(e){toast('Bild konnte nicht erstellt werden')}
-  b.disabled=false;b.textContent='Bild teilen';
+  b.disabled=false;b.innerHTML=bh;
 };
 $('#chMore').onclick=()=>{chAll=!chAll;renderChron()};
 $('#chron').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;openSheet(b.dataset.n);selV=b.dataset.v;renderSheet();if(byN[b.dataset.n].d){focusOn(b.dataset.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
@@ -1263,11 +1292,50 @@ function renderHomeSel(){const u=me&&members[me];if(!u)return;const names=D.f.ma
   for(const[id,k]of[['#pHome','home'],['#pFav','fav']]){const el=$(id);if(document.activeElement===el)continue;el.innerHTML='<option value="">– nicht gesetzt –</option>'+names.map(n=>`<option${n===u[k]?' selected':''}>${esc(n)}</option>`).join('')}}
 $('#pHome').onchange=e=>{if(members[me]&&e.target.value!==(members[me].home||''))setHome('home',e.target.value||members[me].home)};
 $('#pFav').onchange=e=>{if(members[me]&&e.target.value!==(members[me].fav||''))setHome('fav',e.target.value||members[me].fav)};
-function renderAll(){renderHomeSel();$('#shareBtn').hidden=!(viewing&&members[viewing]);renderHSheet();$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderHl();renderChron();renderAch();renderList();renderVgl();renderSheet()}
+const RV=new Date().getMonth()===0?RY-1:RY;
+const MONN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function reviewData(uid,y){const P=progress[uid]||{},vis=[];for(const n in P)for(const v of P[n])if(vYear(v)===y)vis.push({n,v});
+  const names=new Set(vis.map(x=>x.n)),fresh=[...names].filter(n=>vYear(P[n][0])===y);
+  const cnt=(arr)=>{const m={};arr.forEach(k=>{if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])[0]};
+  const act=cnt(vis.map(x=>x.v.a)),wth=cnt(vis.flatMap(x=>(x.v.w||[]).filter(u=>members[u]))),mon=cnt(vis.map(x=>/^\d{4}-\d\d/.test(x.v.d)?x.v.d.slice(5,7):null));
+  const dated=vis.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.v.d)).sort((a,b)=>a.v.d<b.v.d?-1:1);
+  const H=hlv[uid]||{},hls=HL.filter(x=>H[x.k]&&(String(H[x.k].d).slice(0,4)===String(y)||(!H[x.k].d&&H[x.k].ts>1e11&&new Date(H[x.k].ts).getFullYear()===y)));
+  return {names,fresh,visits:vis.length,act,wth,mon,first:dated[0],last:dated[dated.length-1],hls}}
+async function makeReview(uid,y){
+  try{await document.fonts.ready}catch(e){}
+  const R=reviewData(uid,y),W=1080,Hh=1350,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
+  const col=okColor(members[uid].color),HEAD='"Barlow Condensed", Inter, sans-serif',BODY='Inter, system-ui, sans-serif';
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,Hh);g.fillStyle=col;g.fillRect(0,0,W,14);
+  g.fillStyle='#10171c';g.font='700 66px '+HEAD;g.fillText('Mein Hamburg-Jahr '+y,60,112);
+  g.font='500 32px '+BODY;g.fillStyle='#5b6870';g.fillText(nameOf(uid)+' · Hamburg abhaken',60,158);
+  g.fillStyle=col;g.font='700 140px '+HEAD;g.fillText(String(R.names.size),60,320);
+  const nw=g.measureText(String(R.names.size)).width;
+  g.font='600 34px '+BODY;g.fillStyle='#10171c';g.fillText(R.names.size===1?'Stadtteil besucht':'Stadtteile besucht',60+nw+24,262);
+  g.font='500 30px '+BODY;g.fillStyle='#5b6870';g.fillText('davon '+R.fresh.length+' zum ersten Mal',60+nw+24,308);
+  const mx=60,my=360,mw=W-120,mh=470,k=Math.min(mw/D.w,mh/D.h),ox=mx+(mw-D.w*k)/2,oy=my+(mh-D.h*k)/2;
+  g.save();g.translate(ox,oy);g.scale(k,k);const fr=new Set(R.fresh);
+  for(const f of D.f){if(!f.d)continue;g.fillStyle=R.names.has(f.n)?col:'#e7ecef';g.globalAlpha=R.names.has(f.n)&&!fr.has(f.n)?.55:1;g.fill(new Path2D(f.d))}
+  g.globalAlpha=1;g.fillStyle='#b9d6ec';g.fill(new Path2D(D.water||''));g.strokeStyle='#ffffff';g.lineWidth=1.4/k;g.lineJoin='round';for(const f of D.f){if(f.d)g.stroke(new Path2D(f.d))}
+  g.strokeStyle='#6f7c85';g.lineWidth=2.6/k;g.stroke(new Path2D(D.bz||''));g.restore();
+  g.font='500 22px '+BODY;g.fillStyle='#5b6870';g.fillText('Kräftig = neu entdeckt · hell = wieder besucht',60,860);
+  const cells=[['Besuche',String(R.visits)],['Highlights',String(R.hls.length)],['Häufigste Aktivität',R.act?actL(R.act[0]):'–'],['Liebste Begleitung',R.wth?nameOf(R.wth[0]):'–'],['Aktivster Monat',R.mon?MONN[+R.mon[0]-1]:'–'],['Bezirke',new Set([...R.names].map(n=>byN[n]&&byN[n].b)).size+' von 7']];
+  const cw=(W-120-40)/2;cells.forEach(([l,v],i)=>{const x=60+(i%2)*(cw+40),yy=920+Math.floor(i/2)*120;g.fillStyle='#f3f6f8';g.fillRect(x,yy,cw,100);
+    g.fillStyle='#5b6870';g.font='500 24px '+BODY;g.fillText(l,x+22,yy+36);g.fillStyle='#10171c';g.font='700 44px '+HEAD;let t=v;while(g.measureText(t).width>cw-44&&t.length>3)t=t.slice(0,-2)+'…';g.fillText(t,x+22,yy+84)});
+  g.font='500 26px '+BODY;g.fillStyle='#10171c';
+  if(R.first)g.fillText('Erster Besuch: '+R.first.n+' ('+fmtD(R.first.v.d)+')',60,1300);
+  if(R.last&&R.last!==R.first){g.textAlign='right';g.fillText('Letzter: '+R.last.n,W-60,1300);g.textAlign='left'}
+  return c}
+$('#revBtn').onclick=async()=>{const b=$('#revBtn'),u=viewing;if(!u||!members[u])return;b.disabled=true;
+  try{const c=await makeReview(u,RV),blob=await new Promise(r=>c.toBlob(r,'image/png')),fname='hamburg-jahr-'+RV+'-'+slug(nameOf(u))+'.png',file=new File([blob],fname,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Rückblick heruntergeladen')}
+  }catch(e){toast('Rückblick konnte nicht erstellt werden')}b.disabled=false};
+function renderAll(){$('#revL').textContent='Rückblick '+RV;$('#revBtn').hidden=!(viewing&&members[viewing]&&yCount(viewing,RV)>0);renderHomeSel();$('#shareBtn').hidden=!(viewing&&members[viewing]);renderHSheet();$('#animBtn').hidden=!(viewing&&members[viewing]&&count(viewing)>1);renderMap();renderTop();renderRank();renderStats();renderHl();renderChron();renderAch();renderList();renderVgl();renderSheet()}
 function view(uid){if(!members[uid])return;viewing=uid;renderAll()}
 function setHome(k,n){if(!me||!members[me])return;const v=members[me][k]===n?null:n;members[me][k]=v;renderAll();if(saveMember)saveMember({[k]:v}).catch(e=>toast('Speichern fehlgeschlagen ('+(e.code||e)+')'))}
 $('#sfirst').onclick=e=>{const h=e.target.closest('[data-hm]');if(h){setHome(h.dataset.hm,sel);return}const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 $('#people').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
+$('#rkMode').onclick=e=>{const b=e.target.closest('[data-r]');if(b){rkMode=b.dataset.r;renderRank()}};
 $('#rank').onclick=e=>{const b=e.target.closest('[data-u]');if(b){view(b.dataset.u);svg.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#q').oninput=renderList;
 $('#flt').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;for(const b of $('#flt').children)b.classList.toggle('on',b.dataset.f===f);renderList()};
@@ -1354,8 +1422,8 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
-      const hq={};snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o;const hh=(d.data()||{}).h||{},ho={};for(const x of HL){const v=hh[x.k];if(v&&typeof v==='object')ho[x.k]={d:String(v.d||''),ts:typeof v.ts==='number'?v.ts:0}}hq[d.id]=ho});
-      progress=p;hlv=hq;renderAll();
+      const hq={},lq={};snap.forEach(d=>{const s=(d.data()||{}).s||{},o={};for(const k in s){const n=byS[k],val=s[k];if(!n||!val||typeof val!=='object')continue;const raw=Array.isArray(val.v)?val.v:('a' in val||'d' in val||'t' in val)?[{...val,id:'v0'}]:[];const arr=raw.filter(x=>x&&typeof x==='object').slice(0,200).map(x=>({id:String(x.id||'v0'),a:String(x.a||''),t:String(x.t||''),d:String(x.d||''),w:Array.isArray(x.w)?x.w.filter(y=>typeof y==='string').slice(0,20):[],ts:typeof x.ts==='number'?x.ts:0}));if(arr.length)o[n]=sortV(arr)}p[d.id]=o;const hh=(d.data()||{}).h||{},ho={};for(const x of HL){const v=hh[x.k];if(v&&typeof v==='object')ho[x.k]={d:String(v.d||''),ts:typeof v.ts==='number'?v.ts:0}}hq[d.id]=ho;const ll=(d.data()||{}).l||{},lo={};for(const k in ll)if(/^[A-Za-z0-9_]{1,200}$/.test(k))lo[k]=1;lq[d.id]=lo});
+      progress=p;hlv=hq;likes=lq;renderAll();
       setStore(snap.metadata.hasPendingWrites?'Wird abgeglichen …':snap.metadata.fromCache?'Offline – wird abgeglichen, sobald Netz da ist':'Abgeglichen auf allen Geräten');
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
   }
