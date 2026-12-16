@@ -201,7 +201,8 @@ select.inp{appearance:auto}
 .chips .more{background:none;border-style:dashed;color:var(--mute)}
 .chips .cg{flex-basis:100%;font-size:12px;color:var(--mute);margin:6px 0 -2px}
 .chips .cg:first-child{margin-top:0}
-.drow select#smon,.drow select#hsMon{grid-column:1}
+.dhint{font-size:13px;color:var(--mute);min-height:18px;margin-top:4px}
+.dhint.err{color:var(--red)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:10px}
 </style>
 <div id="sheet" role="dialog" aria-labelledby="sname">
@@ -215,12 +216,7 @@ select.inp{appearance:auto}
       <div class="chips" id="chips"></div>
       <div class="lbl">Notiz</div><input class="inp" id="snote" placeholder="z. B. Döner am Bahnhof" maxlength="140">
       <div class="lbl">Datum</div>
-      <div class="drow">
-        <select class="inp" id="sdmode" aria-label="Art des Datums"><option value="day">Genauer Tag</option><option value="month">Monat und Jahr</option><option value="year">Nur Jahr</option><option value="none">Kein Datum</option></select>
-        <select class="inp" id="smon" aria-label="Monat"><option value="01">Januar</option><option value="02">Februar</option><option value="03">März</option><option value="04">April</option><option value="05">Mai</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">August</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option></select>
-        <input class="inp" id="sdate" type="date" aria-label="Datum">
-        <input class="inp" id="syear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="Jahr" aria-label="Jahr">
-      </div>
+      <input class="inp" id="sdtxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="sdhint"></div>
       <div id="swithBox"><div class="lbl">Mit wem?</div><div class="chips" id="swith"></div></div>
       <div id="sphBox"><div class="lbl">Foto</div><div id="sph"></div><input type="file" id="sphIn" accept="image/*" hidden></div>
     </div>
@@ -403,7 +399,7 @@ section.ls{padding:24px 0 24px}
   <p id="hsT" style="margin:14px 0 0;font-size:15.5px;line-height:1.5"></p>
   <button id="hsTog"></button>
   <label id="hsAlsoBox" style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px;font-size:15px;min-height:40px"><input type="checkbox" id="hsAlso" style="width:22px;height:22px;accent-color:var(--done)"><span id="hsAlsoL"></span></label>
-  <div id="hsDateBox"><div class="lbl">Datum</div><div class="drow"><select class="inp" id="hsMode" aria-label="Art des Datums"><option value="none">Kein Datum</option><option value="day">Genauer Tag</option><option value="month">Monat und Jahr</option><option value="year">Nur Jahr</option></select><input class="inp" id="hsDate" type="date" aria-label="Datum"><select class="inp" id="hsMon" aria-label="Monat"><option value="01">Januar</option><option value="02">Februar</option><option value="03">März</option><option value="04">April</option><option value="05">Mai</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">August</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option></select><input class="inp" id="hsYear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="Jahr" aria-label="Jahr"></div></div>
+  <div id="hsDateBox"><div class="lbl">Datum</div><input class="inp" id="hstxt" autocomplete="off" placeholder="leer lassen oder z. B. 12.3.2026, März 2026, 2026" aria-label="Datum"><div class="dhint" id="hshint"></div></div>
   <div class="whov" id="hsWho" style="margin-top:14px"></div>
 </div></div>
 <section class="blk abonly"><div class="wrap">
@@ -673,6 +669,27 @@ function renderChips(cur,own){
   $('#chips').innerHTML=list.map(btn).join('')+'<button class="more" data-more="1">Mehr …</button>';
 }
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const MONK={jan:1,januar:1,jänner:1,jaenner:1,feb:2,februar:2,mär:3,märz:3,maerz:3,mrz:3,mar:3,apr:4,april:4,mai:5,jun:6,juni:6,jul:7,juli:7,aug:8,august:8,sep:9,sept:9,september:9,okt:10,oktober:10,nov:11,november:11,dez:12,dezember:12};
+const p2=n=>String(n).padStart(2,'0');
+function parseD(s){s=String(s||'').trim().toLowerCase().replace(/\s+/g,' ');if(!s)return{ok:true,d:''};
+  const now=new Date(),cy=now.getFullYear(),bad=m=>({ok:false,msg:m||'Nicht erkannt – z. B. 12.3.2026, März 2026 oder 2026'});
+  if(s==='heute')return{ok:true,d:today()};if(s==='gestern'){const t=new Date(now-864e5);return{ok:true,d:ymd(t)}}
+  const yy=y=>{y=+y;if(y<100)y+=(y<=cy%100?2000:1900);return y};
+  let d=null,m=null,y=null,r;
+  if(r=s.match(/^(\d{4})$/))y=+r[1];
+  else if(r=s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/)){y=+r[1];m=+r[2];d=+r[3]}
+  else if(r=s.match(/^(\d{4})[-./](\d{1,2})$/)){y=+r[1];m=+r[2]}
+  else if(r=s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2}|\d{4})$/)){d=+r[1];m=+r[2];y=yy(r[3])}
+  else if(r=s.match(/^(\d{1,2})[-./](\d{4})$/)){m=+r[1];y=+r[2]}
+  else if(r=s.match(/^(?:(\d{1,2})\.?\s*)?([a-zäöü]+)\.?\s*(\d{2}|\d{4})?$/)){const k=MONK[r[2]];if(!k)return bad();m=k;d=r[1]?+r[1]:null;y=r[3]?yy(r[3]):cy}
+  else return bad();
+  if(y<1950||y>cy)return bad('Jahr muss zwischen 1950 und '+cy+' liegen');
+  if(m!=null&&(m<1||m>12))return bad('Monat gibt es nicht');
+  if(d!=null){const t=new Date(y,m-1,d);if(t.getMonth()!==m-1||t.getDate()!==d)return bad('Diesen Tag gibt es nicht');const v=y+'-'+p2(m)+'-'+p2(d);if(v>today())return bad('Datum liegt in der Zukunft');return{ok:true,d:v}}
+  if(m!=null){const v=y+'-'+p2(m);if(v>today().slice(0,7))return bad('Datum liegt in der Zukunft');return{ok:true,d:v}}
+  return{ok:true,d:String(y)}}
+const dShow=d=>{d=String(d||'');if(/^\d{4}-\d\d-\d\d$/.test(d))return fmtD(d);return fmtD(d)};
+const dLong=d=>{d=String(d||'');if(/^\d{4}-\d\d-\d\d$/.test(d))return +d.slice(8)+'. '+MONL[+d.slice(5,7)-1]+' '+d.slice(0,4);if(/^\d{4}-\d\d$/.test(d))return MONL[+d.slice(5,7)-1]+' '+d.slice(0,4)+' (Monat)';return d+' (nur Jahr)'};
 const dkey=d=>!d?'9999-99-99':/^\d{4}$/.test(d)?d+'-00-00':/^\d{4}-\d\d$/.test(d)?d+'-00':d;
 const vkey=v=>dkey(v.d)+'|'+String(v.ts||9e15).padStart(16,'0');
 const sortV=a=>a.slice().sort((x,y)=>vkey(x)<vkey(y)?-1:vkey(x)>vkey(y)?1:0);
@@ -726,12 +743,9 @@ function renderSheet(){
   $('#sdet').style.display=v?'':'none';
   $('#vact').style.display=own&&arr.length?'':'none';
   renderChips(v?v.a:'',own);
-  $('#snote').disabled=$('#sdate').disabled=$('#syear').disabled=$('#smon').disabled=$('#sdmode').disabled=!own;
+  $('#snote').disabled=$('#sdtxt').disabled=!own;
   if(document.activeElement!==$('#snote'))$('#snote').value=v?v.t||'':'';
-  const dd=v?String(v.d||''):'',mode=!v?'day':!dd?'none':/^\d{4}$/.test(dd)?'year':/^\d{4}-\d\d$/.test(dd)?'month':'day';
-  $('#sdmode').value=mode;$('#sdate').style.display=mode==='day'?'':'none';$('#syear').style.display=mode==='year'||mode==='month'?'':'none';$('#smon').style.display=mode==='month'?'':'none';if(mode==='month')$('#smon').value=dd.slice(5,7);
-  if(document.activeElement!==$('#sdate'))$('#sdate').value=mode==='day'?dd:'';
-  if(document.activeElement!==$('#syear'))$('#syear').value=mode==='year'||mode==='month'?dd.slice(0,4):'';
+  if(document.activeElement!==$('#sdtxt')){$('#sdtxt').value=v?dShow(v.d):'';$('#sdhint').textContent='';$('#sdhint').classList.remove('err')}
   const others=Object.keys(members).filter(id=>id!==viewing);
   const ws=new Set(v&&v.w||[]);
   const shown=own?others:others.filter(id=>ws.has(id));
@@ -818,12 +832,11 @@ $('#vlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;selV=b
 $('#chips').onclick=e=>{if(e.target.dataset.more){chipsOpen=e.target.dataset.more==='1';renderSheet();return}const a=e.target.dataset.a;if(!a||!mine())return;const v=curV();if(!v)return;patchV({a:v.a===a?'':a})};
 $('#swith').onclick=e=>{const b=e.target.closest('[data-u]');if(!b||!mine())return;const v=curV();if(!v)return;const w=new Set(v.w||[]);w.has(b.dataset.u)?w.delete(b.dataset.u):w.add(b.dataset.u);patchV({w:[...w]})};
 let nt;$('#snote').oninput=e=>{const t=e.target.value;clearTimeout(nt);nt=setTimeout(()=>patchV({t}),500)};
-$('#sdmode').onchange=e=>{const v=curV();if(!v||!mine())return;const m=e.target.value,cur=String(v.d||'');
-  const y=cur?cur.slice(0,4):String(new Date().getFullYear());
-  patchV({d:m==='none'?'':m==='year'?y:m==='month'?(/^\d{4}-\d\d/.test(cur)?cur.slice(0,7):y+'-'+today().slice(5,7)):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today())})};
-$('#syear').onchange=e=>{const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}patchV({d:$('#sdmode').value==='month'?y+'-'+$('#smon').value:String(y)})};
-$('#smon').onchange=e=>{const v=curV();if(!v||!mine())return;const y=String(v.d||'').slice(0,4)||String(new Date().getFullYear());patchV({d:y+'-'+e.target.value})};
-$('#sdate').onchange=e=>{if(e.target.value)patchV({d:e.target.value})};
+function dateField(inp,hint,save){
+  inp.oninput=()=>{const r=parseD(inp.value);hint.classList.toggle('err',!r.ok);hint.textContent=!inp.value.trim()?'':r.ok?'→ '+dLong(r.d):r.msg};
+  inp.onchange=()=>{const r=parseD(inp.value);if(!r.ok)return;save(r.d);inp.value=dShow(r.d);hint.textContent='';hint.classList.remove('err')};
+  inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}}
+dateField($('#sdtxt'),$('#sdhint'),d=>patchV({d}));
 let tt;function toast(m,undo){$('#tmsg').textContent=m;$('#toast').classList.add('show');$('#tundo').style.display=undo?'':'none';$('#tundo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('show')};clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 
 /* ---------- Wo bin ich? ---------- */
@@ -1301,11 +1314,11 @@ function openHl(k){setTimeout(syncHist,0);hsel=k;renderHSheet();hsheet.classList
 function closeHl(){setTimeout(syncHist,0);hsel=null;hsheet.classList.remove('open')}
 function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine(),v=hOf(viewing)[x.k];
   $('#hsIc').innerHTML=hIc(x.k);$('#hsN').textContent=x.n;$('#hsT').textContent=x.t||'';$('#hsS').innerHTML=`<button class="lnk" data-go="${esc(x.s)}" style="min-height:0;padding:0">${esc(x.s)}</button>`;
-  const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));$('#hsDate').disabled=!own;
+  const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
   $('#hsDateBox').style.display=v?'':'none';
   const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
   if(!v&&hsAlsoFor!==x.k){hsAlsoFor=x.k;$('#hsAlso').checked=!sv.length}
-  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';{const dd=v?String(v.d||''):'',m=!dd?'none':/^\d{4}$/.test(dd)?'year':/^\d{4}-\d\d$/.test(dd)?'month':'day';$('#hsMode').value=m;$('#hsDate').style.display=m==='day'?'':'none';$('#hsMon').style.display=m==='month'?'':'none';$('#hsYear').style.display=m==='year'||m==='month'?'':'none';if(m==='month')$('#hsMon').value=dd.slice(5,7);if(document.activeElement!==$('#hsYear'))$('#hsYear').value=m==='year'||m==='month'?dd.slice(0,4):'';$('#hsMode').disabled=$('#hsMon').disabled=$('#hsYear').disabled=!own}if(document.activeElement!==$('#hsDate'))$('#hsDate').value=v&&/^\d{4}-\d\d-\d\d$/.test(v.d)?v.d:'';
+  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';if(document.activeElement!==$('#hstxt')){$('#hstxt').value=v?dShow(v.d):'';$('#hshint').textContent='';$('#hshint').classList.remove('err')}$('#hstxt').disabled=!own;
   const who=Object.keys(members).filter(u=>hOf(u)[x.k]);
   $('#hsWho').innerHTML=who.length?'<span>Schon hier gewesen:</span>'+who.map(u=>{const d=hOf(u)[x.k].d;return `<button data-u="${esc(u)}"><i style="background:${okColor(members[u].color)}"></i>${esc(members[u].name)}${u===me?' (du)':''}${d?`<small>${esc(fmtD(d))}</small>`:''}</button>`}).join(''):(Object.keys(members).length?'<span>Noch niemand aus der Gruppe war hier.</span>':'');
 }
@@ -1322,11 +1335,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();e
 $('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d='';saveHl(hsel,{d,ts:Date.now()});
     if($('#hsAlso').checked&&x){saveVisits(x.s,[...vs(me,x.s),{id:newId(),a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
 const hsSet=d=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d})};
-$('#hsMode').onchange=e=>{const v=hOf(me)[hsel];if(!v)return;const m=e.target.value,cur=String(v.d||''),y=cur?cur.slice(0,4):String(new Date().getFullYear());
-  hsSet(m==='none'?'':m==='year'?y:m==='month'?(/^\d{4}-\d\d/.test(cur)?cur.slice(0,7):y+'-'+today().slice(5,7)):(/^\d{4}-\d\d-\d\d$/.test(cur)?cur:today()))};
-$('#hsMon').onchange=e=>{const v=hOf(me)[hsel];if(!v)return;hsSet((String(v.d||'').slice(0,4)||String(new Date().getFullYear()))+'-'+e.target.value)};
-$('#hsYear').onchange=e=>{const y=parseInt(e.target.value,10);if(!(y>=1950&&y<=new Date().getFullYear())){e.target.value='';return}hsSet($('#hsMode').value==='month'?y+'-'+$('#hsMon').value:String(y))};
-$('#hsDate').onchange=e=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d:e.target.value||''})};
+dateField($('#hstxt'),$('#hshint'),hsSet);
 $('#hsS').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeHl();openSheet(b.dataset.go);focusOn(b.dataset.go)}};
 $('#hsWho').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
 let hlPts=null;
