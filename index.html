@@ -145,7 +145,7 @@ body.nofl{overflow:hidden}
   <div class="animov" id="animOv" hidden><div><b id="animD"></b><span id="animN"></span></div><button id="animStop">Stopp</button><div class="tl"><div class="tlb" id="tlB"><i id="tlF"></i></div><div class="tll" id="tlL"></div></div></div>
   <div class="locs"><button class="loc adr" id="adrBtn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Adresse</button><button class="loc" id="locate">Wo bin ich?</button></div>
   <div class="adrp" id="adrP" hidden>
-    <form id="adrF" autocomplete="off"><input class="inp" id="adrQ" type="search" enterkeyhint="search" placeholder="Straße und Hausnummer" aria-label="Adresse"><button class="btn pri" id="adrGo">Suchen</button><button type="button" class="x" id="adrX" aria-label="Schließen">✕</button></form>
+    <form id="adrF" autocomplete="off"><input class="inp" id="adrQ" type="search" enterkeyhint="search" placeholder="Adresse oder Koordinaten" aria-label="Adresse"><button class="btn pri" id="adrGo">Suchen</button><button type="button" class="x" id="adrX" aria-label="Schließen">✕</button></form>
     <div id="adrR"></div>
   </div>
 </section>
@@ -901,6 +901,15 @@ const adrP=$('#adrP');
 $('#adrBtn').onclick=()=>{adrP.hidden=!adrP.hidden;if(!adrP.hidden)setTimeout(()=>$('#adrQ').focus(),50)};
 $('#adrX').onclick=()=>{adrP.hidden=true;$('#adrR').innerHTML=''};
 let adrHits=[];
+function parseCoord(q){const s=q.trim();if(!/^[\d\s.,°º'′’"″+\-NnEeOoSsWw]+$/.test(s)||!/\d/.test(s))return null;
+  let a,b;
+  if(/[°º'′’"″]/.test(s)){const g=[...s.matchAll(/([NnSsEeOoWw])?\s*(-?\d+(?:[.,]\d+)?)\s*[°º]\s*(?:(\d+(?:[.,]\d+)?)\s*['′’]?\s*)?(?:(\d+(?:[.,]\d+)?)\s*["″]\s*)?([NnSsEeOoWw])?/g)];
+    if(g.length!==2)return null;const v=g.map(m=>{const n=x=>x?+x.replace(',','.'):0,hh=(m[1]||m[5]||'').toUpperCase();let d=Math.abs(n(m[2]))+n(m[3])/60+n(m[4])/3600;if(m[2].startsWith('-')||/[SW]/.test(hh))d=-d;return{d,h:hh}});
+    a=v[0].d;b=v[1].d;if(/[EOW]/.test(v[0].h)||/[NS]/.test(v[1].h))[a,b]=[b,a]}
+  else{const n=[...s.matchAll(/-?\d+(?:[.,]\d+)?/g)].map(m=>+m[0].replace(',','.'));if(n.length!==2)return null;[a,b]=n}
+  if(a>=7&&a<=11&&b>=53&&b<=55)[a,b]=[b,a];
+  if(!(a>=53&&a<=55&&b>=7&&b<=11))return {bad:1};return{lat:a,lon:b}}
+const fmtC=(lat,lon)=>nf(lat,5)+'° N, '+nf(lon,5)+'° O';
 const adrWhere=(lat,lon)=>(lat>53.85&&lon<8.8)?'Neuwerk':whereIs(toMap(lon,lat));
 function adrShow(i){const a=adrHits[i];if(!a||!a.n)return;adrP.hidden=true;mePt=byN[a.n].d?toMap(a.lon,a.lat):null;locHere=null;
   if(me&&viewing!==me)view(me);openSheet(a.n);if(byN[a.n].d){focusOn(a.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -908,6 +917,10 @@ function adrShow(i){const a=adrHits[i];if(!a||!a.n)return;adrP.hidden=true;mePt=
 $('#adrR').onclick=e=>{const b=e.target.closest('[data-i]');if(b)adrShow(+b.dataset.i)};
 $('#adrF').onsubmit=async e=>{e.preventDefault();const q=$('#adrQ').value.trim(),R=$('#adrR');if(q.length<3){R.innerHTML='<p>Bitte eine Adresse eingeben.</p>';return}
   R.innerHTML='<p>Suche …</p>';$('#adrGo').disabled=true;
+  const pc=parseCoord(q);
+  if(pc){$('#adrGo').disabled=false;if(pc.bad){R.innerHTML='<p>Diese Koordinaten liegen nicht in Hamburg. Format z. B. 53.5874, 9.9697</p>';return}
+    const n=adrWhere(pc.lat,pc.lon);adrHits=[{...pc,n,t:fmtC(pc.lat,pc.lon)}];
+    if(!n){R.innerHTML='<p><b>'+esc(adrHits[0].t)+'</b> liegt nicht in Hamburg.</p>';return}R.innerHTML='';adrShow(0);return}
   const qq=/hamburg/i.test(q)?q:q+', Hamburg';
   const nom=async()=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=de&countrycodes=de&bounded=1&viewbox=8.1,54.0,10.4,53.35&q='+encodeURIComponent(qq),{headers:{'Accept':'application/json'}});if(!r.ok)throw 0;
     return (await r.json()).map(x=>{const ad=x.address||{};return{lat:+x.lat,lon:+x.lon,t:[[ad.road||ad.pedestrian||ad.footway||ad.square||x.name,ad.house_number].filter(Boolean).join(' '),ad.postcode].filter(Boolean).join(', ')||x.display_name.split(',').slice(0,2).join(',')}})};
