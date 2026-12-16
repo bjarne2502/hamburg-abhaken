@@ -168,6 +168,7 @@ body.nofl{overflow:hidden}
 .chips button.on{background:var(--redsoft);border-color:var(--done);color:var(--done);font-weight:600}
 .vl{margin:-2px 0 6px}
 .vl .lbl{flex-basis:100%;margin:0}
+.drf,.drf:disabled{background:none!important;border:0!important;color:var(--mute)!important;box-shadow:none!important;min-height:0!important;padding:4px 0!important;justify-content:flex-start!important;text-align:left;font-size:15px!important;font-weight:600;opacity:1!important;cursor:default}
 .sdone{position:sticky;bottom:0;margin:16px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}
 .sdone .sdx{margin-left:auto;min-height:0}
 .sdone span{color:var(--mute);font-size:13.5px}
@@ -782,8 +783,8 @@ function renderSheet(){
   if(v)selV=v.id;
   $('#sname').textContent=sel;
   $('#sbez').textContent=(locHere===sel?'Du bist hier'+(locAcc>300?' (ungefähr, ±'+Math.round(locAcc)+' m)':'')+' · ':'')+'Bezirk '+f.b+(f.d?'':' · Insel, nicht auf der Karte')+(own?'':' · Ansicht von '+nameOf(viewing));
-  const dr=isDraft();const tog=$('#tog');tog.disabled=!own||arr.length>0||dr;tog.classList.toggle('on',arr.length>0||dr);
-  tog.textContent=dr&&!arr.length?'Neuer Eintrag – Datum eintragen und speichern':arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
+  const dr=isDraft();const tog=$('#tog');tog.disabled=!own||arr.length>0||dr;tog.classList.toggle('on',arr.length>0);tog.classList.toggle('drf',dr&&!arr.length);
+  tog.textContent=dr&&!arr.length?'Neuer Eintrag':arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
   $('#vlist').innerHTML=arr.length>1?'<div class="lbl">Besuche</div>'+arr.slice().reverse().map(x=>`<button data-v="${esc(x.id)}" class="${x.id===selV?'on':''}">${esc(vShort(x))}</button>`).join(''):'';
   $('#sdet').style.display=v?'':'none';
   $('#vact').style.display=own&&arr.length&&!dr?'':'none';$('#sdone').style.display=own&&(arr.length||dr)?'':'none';
@@ -1436,7 +1437,7 @@ $('#hsPhIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';cons
   catch(err){toast(err&&err.code==='permission-denied'?'Fotos sind in den Firestore-Regeln noch nicht freigeschaltet.':'Foto konnte nicht gespeichert werden.');renderHlPhoto()}};
 function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)return;const own=mine(),dr=own&&hdraft&&hdraft.k===x.k?hdraft.v:null,v=dr||hOf(viewing)[x.k];
   $('#hsIc').innerHTML=hIc(x.k);$('#hsN').textContent=x.n;$('#hsT').textContent=x.t||'';$('#hsS').innerHTML=`<button class="lnk" data-go="${esc(x.s)}" style="min-height:0;padding:0">${esc(x.s)}</button>`;
-  const t=$('#hsTog');t.classList.toggle('on',!!v);t.disabled=!own;t.textContent=dr?'Neuer Eintrag – Datum eintragen und speichern':v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
+  const t=$('#hsTog');t.classList.toggle('on',!!v&&!dr);t.classList.toggle('drf',!!dr);t.disabled=!own||!!dr;t.textContent=dr?'Neuer Eintrag':v?(own?'✓ Abgehakt':'✓ Abgehakt von '+nameOf(viewing)):(own?'Abhaken':'Noch offen bei '+nameOf(viewing));
   $('#hsDateBox').style.display=v?'':'none';$('#hsdone').style.display=v&&own?'':'none';renderHlPhoto();if(dr)$('#hsPhBox').style.display='none';
   $('#hsdone .sdm').textContent=dr?'Noch nicht gespeichert':'✓ Wird automatisch gespeichert';$('#hsdone .sdx').style.display=dr?'':'none';$('#hsok').textContent=dr?'Speichern':'Fertig';
   {const others=Object.keys(members).filter(id=>id!==viewing),ws=new Set(v&&v.w||[]),shown=own?others:others.filter(id=>ws.has(id));$('#hsWithBox').style.display=v&&shown.length?'':'none';
