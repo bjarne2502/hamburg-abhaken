@@ -401,7 +401,7 @@ section.ls{padding:24px 0 24px}
   <p id="hsT" style="margin:14px 0 0;font-size:15.5px;line-height:1.5"></p>
   <button id="hsTog"></button>
   <label id="hsAlsoBox" style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px;font-size:15px;min-height:40px"><input type="checkbox" id="hsAlso" style="width:22px;height:22px;accent-color:var(--done)"><span id="hsAlsoL"></span></label>
-  <div id="hsDateBox"><div class="lbl">Datum (optional)</div><input class="inp" id="hsDate" type="date" aria-label="Datum"></div>
+  <div id="hsDateBox"><div class="lbl">Datum (optional)</div><div style="display:flex;gap:10px;align-items:center"><input class="inp" id="hsDate" type="date" aria-label="Datum" style="flex:1"><button class="lnk" id="hsDateX" hidden>Datum entfernen</button></div></div>
   <div class="whov" id="hsWho" style="margin-top:14px"></div>
 </div></div>
 <section class="blk abonly"><div class="wrap">
@@ -1299,7 +1299,7 @@ function renderHSheet(){if(!hsel)return;const x=HL.find(y=>y.k===hsel);if(!x)ret
   $('#hsDateBox').style.display=v?'':'none';
   const sv=vs(me,x.s);$('#hsAlsoBox').style.display=v||!own?'none':'flex';
   if(!v&&hsAlsoFor!==x.k){hsAlsoFor=x.k;$('#hsAlso').checked=!sv.length}
-  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';if(document.activeElement!==$('#hsDate'))$('#hsDate').value=v&&/^\d{4}-\d\d-\d\d$/.test(v.d)?v.d:'';
+  $('#hsAlsoL').textContent=sv.length?'Zusätzlich als weiteren Besuch in '+x.s+' eintragen':'Auch '+x.s+' damit abhaken';$('#hsDateX').hidden=!(own&&v&&v.d);if(document.activeElement!==$('#hsDate'))$('#hsDate').value=v&&/^\d{4}-\d\d-\d\d$/.test(v.d)?v.d:'';
   const who=Object.keys(members).filter(u=>hOf(u)[x.k]);
   $('#hsWho').innerHTML=who.length?'<span>Schon hier gewesen:</span>'+who.map(u=>{const d=hOf(u)[x.k].d;return `<button data-u="${esc(u)}"><i style="background:${okColor(members[u].color)}"></i>${esc(members[u].name)}${u===me?' (du)':''}${d?`<small>${esc(fmtD(d))}</small>`:''}</button>`}).join(''):(Object.keys(members).length?'<span>Noch niemand aus der Gruppe war hier.</span>':'');
 }
@@ -1313,8 +1313,9 @@ window.addEventListener('popstate',()=>{if(!hPushed)return;hPushed=false;hFromPo
   setTimeout(()=>{hFromPop=false;syncHist()},0)});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#sheet,#hsheet,#map,#toast,#intro,#gate'))return;if(sel&&sheet.classList.contains('open'))closeSheet();if(hsel)closeHl()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();else if(sel)closeSheet()}});
-$('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d=today();saveHl(hsel,{d,ts:Date.now()});
+$('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old))}else{const x=HL.find(y=>y.k===hsel),d='';saveHl(hsel,{d,ts:Date.now()});
     if($('#hsAlso').checked&&x){saveVisits(x.s,[...vs(me,x.s),{id:newId(),a:'Sightseeing',t:x.n,d,w:[],ts:Date.now()}],true);toast(x.s+' als Besuch eingetragen')}}};
+$('#hsDateX').onclick=()=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v){$('#hsDate').value='';saveHl(hsel,{...v,d:''})}};
 $('#hsDate').onchange=e=>{if(!hsel||!mine())return;const v=hOf(me)[hsel];if(v)saveHl(hsel,{...v,d:e.target.value||''})};
 $('#hsS').onclick=e=>{const b=e.target.closest('[data-go]');if(b){closeHl();openSheet(b.dataset.go);focusOn(b.dataset.go)}};
 $('#hsWho').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(b.dataset.u)};
