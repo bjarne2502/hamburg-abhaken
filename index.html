@@ -503,6 +503,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introT"><div class="card">
   <div class="step" id="introS"></div><h2 id="introT"></h2><div id="introB"></div>
   <div class="dots" id="introD"></div>
+  <label style="display:flex;gap:10px;align-items:center;justify-content:center;font-size:14.5px;color:var(--mute);margin:-2px 0 12px;min-height:36px"><input type="checkbox" id="introNo" style="width:20px;height:20px;accent-color:var(--red)">Beim nächsten Start nicht mehr anzeigen</label>
   <div class="nav"><button class="lnk" id="introSkip">Überspringen</button><div style="display:flex;gap:8px"><button class="btn" id="introBack">Zurück</button><button class="btn pri" id="introNext">Weiter</button></div></div>
 </div></div>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
@@ -1257,7 +1258,7 @@ $('#vgRk').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;openShe
 $('#vgSel').onchange=e=>{const s=e.target.closest('select');if(!s)return;dirSel[+s.dataset.i]=s.value||null;renderDir()};
 $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openSheet(g.dataset.go);focusOn(g.dataset.go);return}
   const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
-const INTRO_V=2;
+const INTRO_V=2;let introShown=false;
 const INTRO=[
  ['Willkommen!','<p>Das Ziel: in <b>allen 104 Hamburger Stadtteilen</b> einmal etwas gemacht haben – Döner, Eis, Spaziergang, Fußballspiel. Wie Länderpunkte, nur für Hamburg.</p><p>Ihr spielt als Gruppe: Jede Person hat ihre eigene Karte, und alle sehen den Fortschritt der anderen.</p>'],
  ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b> und eintragen, was du gemacht hast, wann und mit wem.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
@@ -1268,8 +1269,8 @@ const INTRO=[
 let introI=0;
 function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
   $('#introD').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#introBack').style.visibility=introI?'':'hidden';$('#introNext').textContent=introI===INTRO.length-1?'Los geht’s':'Weiter';$('#introSkip').style.visibility=introI===INTRO.length-1?'hidden':''}
-function openIntro(){if($('#intro').classList.contains('show'))return;setTimeout(syncHist,0);introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
-function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhIntroV',String(INTRO_V));if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({introV:INTRO_V}).catch(()=>{})}}
+function openIntro(){if($('#intro').classList.contains('show'))return;$('#introNo').checked=!!(members[me]&&members[me].intro);setTimeout(syncHist,0);introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
+function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');introShown=true;if(!$('#introNo').checked)return;lsSet('hhIntroV',String(INTRO_V));if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({introV:INTRO_V}).catch(()=>{})}}
 $('#introNext').onclick=()=>{if(introI<INTRO.length-1){introI++;renderIntro()}else closeIntro()};
 $('#introBack').onclick=()=>{if(introI){introI--;renderIntro()}};
 $('#introSkip').onclick=closeIntro;
@@ -1461,7 +1462,7 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
       if(members[me]&&!colFixed){const m=members[me],clash=Object.keys(members).some(u=>u!==me&&members[u].color===m.color&&(members[u].since<m.since||(members[u].since===m.since&&u<me)));
         if(clash){const used=new Set(Object.keys(members).filter(u=>u!==me).map(u=>members[u].color)),free=COLORS.find(c=>!used.has(c));
           if(free){colFixed=true;m.color=free;renderAll();saveMember({color:free}).then(()=>toast('Deine Farbe war schon vergeben – du hast jetzt eine andere. Ändern kannst du sie unter „Dein Profil“.')).catch(()=>{colFixed=false})}}}
-      if(members[me]&&!members[me].intro&&lsGet('hhIntroV')!==String(INTRO_V))openIntro();
+      if(members[me]&&!members[me].intro&&lsGet('hhIntroV')!==String(INTRO_V)&&!introShown)openIntro();
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
