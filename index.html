@@ -1017,7 +1017,7 @@ function lsync(){if(!lOn())return;
     const open=!p.style.fill&&!p.classList.contains('done')&&!p.classList.contains('mine')&&!p.classList.contains('both');
     let fc=getComputedStyle(p).fill;if(fc.startsWith('url(')){const m=fc.match(/#([^"')]+)/);fc=(m&&lpat(m[1]))||'#888'}
     const s=n===sel;
-    l.setStyle({color:s?(SA?'#fff':ink):(SA?'#fff':'#3b4750'),weight:s?3.5:(fs?2.2:1.2),opacity:SA?.9:.75,fillColor:open?'#000':fc,fillOpacity:open?0:(SA?.5:.42)});if(s)l.bringToFront()}
+    l.setStyle({color:s?(SA?'#fff':ink):(SA?'#fff':'#3b4750'),weight:s?3.5:(fs?2.2:1.2),opacity:SA?.9:.75,fillColor:open?'#000':fc,fillOpacity:open?0:vgOn()?(SA?.5:.42):(SA?.28:.2)});if(s)l.bringToFront()}
   Lbz.setStyle({opacity:fs?0:1,color:SA?'#ffd54a':'#55616a'});
   const key=fs?[...fs].sort().join('|'):'';if(key!==LmaskKey){LmaskKey=key;const holes=fs?[...fs].flatMap(n=>Lrings[n]||[]):Lumr;Lmask.setLatLngs([[[40,-10],[40,25],[65,25],[65,-10]],...holes])}
   Lmask.setStyle({fillColor:cs.getPropertyValue('--mapbg').trim()||'#f4f6f7'});
