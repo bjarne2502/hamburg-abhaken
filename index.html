@@ -692,7 +692,7 @@ function fit(){
   if(W/H>r){vb.w=W;vb.h=W/r}else{vb.h=H;vb.w=H*r}
   vb.x=-pad-(vb.w-W)/2;vb.y=-pad-(vb.h-H)/2;full={...vb};applyVb();
 }
-function zoomAt(f,cx,cy){const nw=vb.w*f;if(nw<full.w/16||nw>full.w*1.2)return;vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.w=nw;vb.h*=f;applyVb()}
+function zoomAt(f,cx,cy){const nw=vb.w*f;if(nw<full.w/3000||nw>full.w*1.2)return;vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.w=nw;vb.h*=f;applyVb()}
 function toSvg(px,py){const r=svg.getBoundingClientRect();return[vb.x+(px-r.left)/r.width*vb.w,vb.y+(py-r.top)/r.height*vb.h]}
 function focusOn(n){
   if(LM&&mbase!=='abk'){const l=Lst[n];if(l)LM.fitBounds(l.getBounds(),{padding:[40,40],maxZoom:15})}
@@ -1030,15 +1030,21 @@ function lsync(){if(!lOn())return;
   if(meLL)L.marker(meLL,{pane:'mk',interactive:false,icon:L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:'<div class="lme"></div>'})}).addTo(Lmk);
 }
 {const _rm=renderMap;renderMap=function(){_rm();try{lsync()}catch(e){console.error(e)}}}
+function invMap(x,y){let lon=10,lat=53.55;for(let i=0;i<8;i++){const [fx,fy]=toMap(lon,lat),e=1e-4,[ax,ay]=toMap(lon+e,lat),[bx,by]=toMap(lon,lat+e);
+  const j11=(ax-fx)/e,j21=(ay-fy)/e,j12=(bx-fx)/e,j22=(by-fy)/e,dx=x-fx,dy=y-fy,det=j11*j22-j12*j21;if(!det)break;lon+=(j22*dx-j12*dy)/det;lat+=(-j21*dx+j11*dy)/det}return [lat,lon]}
+function svgToL(){if(!LM||!full)return;const a=invMap(vb.x,vb.y),b=invMap(vb.x+vb.w,vb.y+vb.h);LM.fitBounds(L.latLngBounds([a,b]),{padding:[0,0],animate:false})}
+function lToSvg(){if(!LM)return;const B=LM.getBounds(),p=[B.getNorthWest(),B.getNorthEast(),B.getSouthWest(),B.getSouthEast()].map(q=>toMap(q.lng,q.lat));
+  const x0=Math.min(...p.map(q=>q[0])),x1=Math.max(...p.map(q=>q[0])),y0=Math.min(...p.map(q=>q[1])),y1=Math.max(...p.map(q=>q[1]));
+  const r=(svg.clientWidth||360)/(svg.clientHeight||400);let w=x1-x0,hh=y1-y0;if(w/hh>r)hh=w/r;else w=hh*r;vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-hh/2,w,h:hh};applyVb()}
 async function setBase(b){
-  $('#bpop').hidden=true;
+  $('#bpop').hidden=true;const was=mbase;
   if(b!=='abk'){try{await ensureL()}catch(e){toast('Die Karte konnte nicht geladen werden. Bitte später noch einmal versuchen.');b='abk'}}
   mbase=b;try{localStorage.setItem('hhBase',b)}catch(e){}
   for(const x of $('#bpop').querySelectorAll('button'))x.classList.toggle('on',x.dataset.b===b);
-  if(b==='abk'){$('#lmap').hidden=true;applyVb();return}
+  if(b==='abk'){if(was!=='abk')lToSvg();$('#lmap').hidden=true;applyVb();return}
   $('#lmap').hidden=false;$('#lmap').classList.toggle('osm',b==='osm');
   for(const k in Ltiles)Ltiles[k].remove();Ltiles[b].addTo(LM);
-  LM.invalidateSize();lsync();const fs=focSet();if(fs)zoomNames([...fs]);else if(sel&&Lst[sel])focusOn(sel)}
+  LM.invalidateSize();lsync();if(was==='abk')svgToL()}
 $('#zbase').onclick=e=>{e.stopPropagation();const P=$('#bpop');P.hidden=!P.hidden;for(const x of P.querySelectorAll('button'))x.classList.toggle('on',x.dataset.b===mbase)};
 $('#bpop').onclick=e=>{const b=e.target.closest('[data-b]');if(b)setBase(b.dataset.b)};
 document.addEventListener('click',e=>{const P=$('#bpop');if(!P.hidden&&!e.target.closest('#bpop,#zbase'))P.hidden=true});
