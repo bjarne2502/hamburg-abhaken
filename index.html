@@ -1000,7 +1000,7 @@ function ensureL(){if(Lload)return Lload;Lload=(async()=>{
     l.on('click',e=>{L.DomEvent.stopPropagation(e);openSheet(n)})}}).addTo(LM);
   Lbz=L.geoJSON(bz,{interactive:false,style:()=>({fill:false,weight:2.4})}).addTo(LM);
   Lmk=L.layerGroup().addTo(LM);
-  LM.on('click',()=>{if(sel)closeSheet();if(hsel)closeHl()});
+  LM.on('click',()=>{if(sel)closeSheet();if(hsel)closeHl()});LM.on('zoomend',()=>{try{lsync()}catch(e){}});
   LM.fitBounds(Lbz.getBounds(),{padding:[6,6]});LM.setMaxBounds(Lbz.getBounds().pad(.3));
 })();Lload.catch(()=>{Lload=null});return Lload}
 function lpat(id){
@@ -1022,7 +1022,7 @@ function lsync(){if(!lOn())return;
   const key=fs?[...fs].sort().join('|'):'';if(key!==LmaskKey){LmaskKey=key;const holes=fs?[...fs].flatMap(n=>Lrings[n]||[]):Lumr;Lmask.setLatLngs([[[40,-10],[40,25],[65,25],[65,-10]],...holes])}
   Lmask.setStyle({fillColor:cs.getPropertyValue('--mapbg').trim()||'#f4f6f7'});
   Lmk.clearLayers();
-  if(!vgOn()){const H=hOf(viewing),col=okColor(members[viewing]&&members[viewing].color);
+  if(!vgOn()&&(fs||LM.getZoom()>=12.5)){const H=hOf(viewing),col=okColor(members[viewing]&&members[viewing].color);
     for(const x of HL){if(fs&&!fs.has(x.s))continue;const ok=!!H[x.k];
       L.marker([x.ll[1],x.ll[0]],{pane:'mk',title:x.n,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:`<div class="lhl ${ok?'ok':''}" style="${ok?'background:'+col+';border-color:'+col:''}"><svg viewBox="0 0 24 24">${HICON[x.k]}</svg></div>`})}).on('click',e=>{L.DomEvent.stopPropagation(e);openHl(x.k)}).addTo(Lmk)}}
   if(fs&&fs.size<=20)for(const n of fs){const l=Lst[n];if(l)L.marker(l.getBounds().getCenter(),{pane:'mk',interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="llab">${esc(n)}</div>`})}).addTo(Lmk)}
