@@ -520,9 +520,10 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 <footer><div class="wrap">Geodaten: Freie und Hansestadt Hamburg (ALKIS-Verwaltungsgrenzen, Gewässerflächen) · Neuwerk liegt als Insel vor Cuxhaven und fehlt deshalb auf der Karte, ist aber in der Liste.</div></footer>
 
 <style>
-#intro{position:fixed;inset:0;z-index:90;background:#10171ccc;display:none;align-items:center;justify-content:center;padding:16px}
+#news.show{display:flex}#news .nl{padding-left:20px;margin:10px 0 16px;line-height:1.5}#news .nl li{margin-bottom:10px}
+#intro,#news{position:fixed;inset:0;z-index:90;background:#10171ccc;display:none;align-items:center;justify-content:center;padding:16px}
 #intro.show{display:flex}
-#intro .card{background:var(--bg);border-radius:18px;max-width:460px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px #0005;max-height:calc(100dvh - 32px);overflow:auto}
+#intro .card,#news .card{background:var(--bg);border-radius:18px;max-width:460px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px #0005;max-height:calc(100dvh - 32px);overflow:auto}
 #intro .step{font-size:13px;color:var(--mute);font-weight:600}
 #intro h2{font-size:32px;margin:4px 0 10px}
 #intro p,#intro li{font-size:15.5px;line-height:1.5}
@@ -537,6 +538,16 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
   <div class="dots" id="introD"></div>
   <label style="display:flex;gap:10px;align-items:center;justify-content:center;font-size:14.5px;color:var(--mute);margin:-2px 0 12px;min-height:36px"><input type="checkbox" id="introNo" style="width:20px;height:20px;accent-color:var(--red)">Beim nächsten Start nicht mehr anzeigen</label>
   <div class="nav"><button class="lnk" id="introSkip">Überspringen</button><div style="display:flex;gap:8px"><button class="btn" id="introBack">Zurück</button><button class="btn pri" id="introNext">Weiter</button></div></div>
+</div></div>
+<div id="news" class="dlg" role="dialog" aria-modal="true" aria-labelledby="newsT"><div class="card">
+  <div class="step">Neu in der App · 23. Dezember</div><h2 id="newsT">Echte Karte und Fokus-Modus</h2>
+  <ul class="nl">
+   <li><b>Kartenstil wählen:</b> Über das <b>Ebenen-Symbol</b> rechts auf der Karte wechselst du zwischen Abhak-Stil, <b>OpenStreetMap</b> und <b>Satellit</b>. Deine abgehakten Stadtteile liegen dezent darüber, Straßen und Häuser bleiben sichtbar.</li>
+   <li><b>Fokus:</b> Im Steckbrief eines Stadtteils gibt es <b>„◎ Fokus“</b> für den Stadtteil oder seinen ganzen Bezirk. Alle anderen Stadtteile verschwinden, und du siehst nur noch die Form – zusammen mit OSM oder Satellit mit allen Straßen darin. Beenden über den Chip oben links.</li>
+   <li><b>Suchen:</b> Unten auf der Karte findest du Stadtteile und Bezirke, Adressen und Koordinaten. Ein Tipp auf einen Stadtteil startet direkt den Fokus.</li>
+   <li><b>Tiefer zoomen:</b> Im Abhak-Stil kannst du jetzt bis auf Straßenebene hineinzoomen. Beim Wechsel des Kartenstils bleibt der Ausschnitt erhalten.</li>
+  </ul>
+  <div class="nav" style="justify-content:flex-end"><button class="btn pri" id="newsOk">Alles klar</button></div>
 </div></div>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
 
@@ -1496,18 +1507,21 @@ $('#vgSel').onchange=e=>{const s=e.target.closest('select');if(!s)return;dirSel[
 $('#sprofB').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openSheet(g.dataset.go);focusOn(g.dataset.go);return}
   const c=e.target.closest('[data-cmp]');if(c){dirSel[0]=c.dataset.cmp;if(dirSel[1]===dirSel[0])dirSel[1]=null;closeSheet();if(mode!=='vgl')setMode('vgl');else renderVgl();$('#vgDirS').scrollIntoView({behavior:'smooth',block:'start'})}});
 const INTRO_V=3;let introShown=false;
+const NEWS_V='2026-12-23';let newsShown=false;
+function maybeNews(){const m=members[me];if(!m||!m.intro||newsShown||m.newsV===NEWS_V||lsGet('hhNewsV')===NEWS_V||$('#intro').classList.contains('show'))return;newsShown=true;$('#news').classList.add('show');document.body.classList.add('nofl')}
+$('#newsOk').onclick=()=>{$('#news').classList.remove('show');document.body.classList.remove('nofl');lsSet('hhNewsV',NEWS_V);if(members[me]){members[me].newsV=NEWS_V;if(saveMember)saveMember({newsV:NEWS_V}).catch(()=>{})}};
 const INTRO=[
  ['Willkommen!','<p>Das Ziel: in <b>allen 104 Hamburger Stadtteilen</b> einmal etwas gemacht haben – Döner, Eis, Spaziergang, Fußballspiel. Wie Länderpunkte, nur für Hamburg.</p><p>Ihr spielt als Gruppe: Jede Person hat ihre eigene Karte, und alle sehen den Fortschritt der anderen.</p>'],
- ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b>, ein <b>Datum</b> eintragen (Pflicht – „März 2026“ oder nur „2026“ reicht) und auf <b>„Speichern“</b>. Was du gemacht hast und mit wem, ist freiwillig.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
+ ['Stadtteile abhaken','<ul><li>Tippe auf der Karte auf einen Stadtteil – oder nutze <b>„Suchen“</b> (Stadtteil, Adresse, Koordinaten), <b>„Wo bin ich?“</b> bzw. die Liste unten.</li><li>Dann <b>„Abhaken“</b>, ein <b>Datum</b> eintragen (Pflicht – „März 2026“ oder nur „2026“ reicht) und auf <b>„Speichern“</b>. Was du gemacht hast und mit wem, ist freiwillig.</li><li>Warst du öfter da, lege mit <b>„+ Weiterer Besuch“</b> weitere Besuche an. Zu jedem Besuch passt ein <b>📷 Foto</b>.</li></ul><p>Die Daten werden automatisch zwischen Handy und Laptop abgeglichen.</p>'],
  ['Die Gruppe','<ul><li>Oben die <b>Namen antippen</b>, um die Karte einer anderen Person zu sehen. „Mit mir vergleichen“ zeigt, wer wo schon war.</li><li>Darunter: <b>Rangliste, Neuigkeiten, Chronik und Erfolge</b>.</li><li>Beim Stadtteil siehst du, wer aus der Gruppe <b>schon dort war</b>.</li><li>Das <b>Gruppenziel</b> zählt, wo mindestens einer von euch war. Die Rangliste gibt es gesamt und <b>fürs laufende Jahr</b>.</li><li>Gefällt dir ein Eintrag der anderen, gib ihm in den Neuigkeiten einen <b>👍</b>.</li></ul>'],
  ['Hamburger Highlights','<p>Neben den Stadtteilen gibt es <b>30 Highlights</b> – von der Elbphilharmonie bis zum Zollenspieker Fährhaus. Tippe ein Highlight an, um es abzuhaken. Auf Wunsch zählt es gleich als Besuch im Stadtteil.</p><p>Zoomst du in die Karte, siehst du die Highlights als Symbole an ihrem Ort.</p>'],
  ['Stadtatlas','<p>Im Reiter <b>„Stadtatlas“</b> wählst du eine Kennzahl – Einkommen, Alter, Wahlergebnis und mehr. Die Karte färbt sich danach ein.</p><ul><li>Rangliste aller Stadtteile</li><li>Direktvergleich von bis zu drei Stadtteilen</li><li>Im Steckbrief: ähnliche Stadtteile und Rekordwerte</li></ul>'],
- ['Zum Schluss','<ul><li>Lege unten unter „Dein Profil“ deinen <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest.</li><li>Mit <b>„Bild teilen“</b> und <b>„Rückblick“</b> erstellst du Bilder deiner Karte und deines Jahres zum Verschicken.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
+ ['Zum Schluss','<ul><li>Lege unten unter „Dein Profil“ deinen <b>⌂ Wohnort</b> und <b>★ Lieblingsstadtteil</b> fest.</li><li>Über das <b>Ebenen-Symbol</b> auf der Karte wechselst du zu <b>OpenStreetMap</b> oder <b>Satellit</b>. Mit <b>„◎ Fokus“</b> im Steckbrief blendest du alle anderen Stadtteile aus.</li><li>Mit <b>„Bild teilen“</b> und <b>„Rückblick“</b> erstellst du Bilder deiner Karte und deines Jahres zum Verschicken.</li><li>Tipp: Über das Browser-Menü <b>„Zum Startbildschirm hinzufügen“</b> wird die Seite zur App.</li></ul><p>Die Anleitung findest du jederzeit wieder unter „Dein Profil“.</p>']];
 let introI=0;
 function renderIntro(){const[t,b]=INTRO[introI];$('#introS').textContent='Schritt '+(introI+1)+' von '+INTRO.length;$('#introT').textContent=t;$('#introB').innerHTML=b;
   $('#introD').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#introBack').style.visibility=introI?'':'hidden';$('#introNext').textContent=introI===INTRO.length-1?'Los geht’s':'Weiter';$('#introSkip').style.visibility=introI===INTRO.length-1?'hidden':''}
 function openIntro(){if($('#intro').classList.contains('show'))return;$('#introNo').checked=!!(members[me]&&members[me].intro);setTimeout(syncHist,0);introI=0;renderIntro();$('#intro').classList.add('show');document.body.classList.add('nofl')}
-function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');introShown=true;if(!$('#introNo').checked)return;lsSet('hhIntroV',String(INTRO_V));if(members[me]&&!members[me].intro){members[me].intro=true;if(saveMember)saveMember({introV:INTRO_V}).catch(()=>{})}}
+function closeIntro(){setTimeout(syncHist,0);$('#intro').classList.remove('show');document.body.classList.remove('nofl');introShown=true;if(!$('#introNo').checked)return;lsSet('hhIntroV',String(INTRO_V));if(members[me]&&!members[me].intro){members[me].intro=true;members[me].newsV=NEWS_V;lsSet('hhNewsV',NEWS_V);if(saveMember)saveMember({introV:INTRO_V,newsV:NEWS_V}).catch(()=>{})}}
 $('#introNext').onclick=()=>{if(introI<INTRO.length-1){introI++;renderIntro()}else closeIntro()};
 $('#introBack').onclick=()=>{if(introI){introI--;renderIntro()}};
 $('#introSkip').onclick=closeIntro;
@@ -1747,14 +1761,14 @@ if(!FIREBASE_CONFIG.apiKey||!FIREBASE_CONFIG.projectId){
     const t=setTimeout(()=>setStore('Server antwortet nicht – Änderungen werden später abgeglichen'),10000);
     unsubs.push(onSnapshot(collection(db,'members'),snap=>{
       clearTimeout(t);members={};
-      snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color),since:v.since&&v.since.toMillis?v.since.toMillis():9e15,home:byN[v.home]?v.home:null,fav:byN[v.fav]?v.fav:null,intro:Number(v.introV||0)>=INTRO_V}});
+      snap.forEach(d=>{const v=d.data();members[d.id]={name:String(v.name||'?').slice(0,30),color:okColor(v.color),since:v.since&&v.since.toMillis?v.since.toMillis():9e15,home:byN[v.home]?v.home:null,fav:byN[v.fav]?v.fav:null,intro:Number(v.introV||0)>=INTRO_V,newsV:String(v.newsV||'')}});
       if(!members[viewing])viewing=me;
       if(members[me]&&document.activeElement!==$('#pname')){$('#pname').value=members[me].name;swatches($('#pcol'),members[me].color,Object.fromEntries(Object.keys(members).filter(u=>u!==me).map(u=>[members[u].color,members[u].name])))}
       renderAll();
       if(members[me]&&!colFixed){const m=members[me],clash=Object.keys(members).some(u=>u!==me&&members[u].color===m.color&&(members[u].since<m.since||(members[u].since===m.since&&u<me)));
         if(clash){const used=new Set(Object.keys(members).filter(u=>u!==me).map(u=>members[u].color)),free=COLORS.find(c=>!used.has(c));
           if(free){colFixed=true;m.color=free;renderAll();saveMember({color:free}).then(()=>toast('Deine Farbe war schon vergeben – du hast jetzt eine andere. Ändern kannst du sie unter „Dein Profil“.')).catch(()=>{colFixed=false})}}}
-      if(members[me]&&!members[me].intro&&lsGet('hhIntroV')!==String(INTRO_V)&&!introShown)openIntro();
+      if(members[me]&&!members[me].intro&&lsGet('hhIntroV')!==String(INTRO_V)&&!introShown)openIntro();else maybeNews();
     },e=>setStore('Fehler beim Laden ('+(e.code||'Fehler')+')')));
     unsubs.push(onSnapshot(collection(db,'progress'),{includeMetadataChanges:true},snap=>{
       clearTimeout(t);const p={};
