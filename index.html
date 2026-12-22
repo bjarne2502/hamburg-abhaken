@@ -101,7 +101,7 @@ h1{font-size:clamp(34px,7vw,52px)}
 @media (hover:hover){#map path:hover{fill:var(--openh)}#map path.done:hover{fill:var(--done);opacity:.85}}
 #map text{font-family:Inter,sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--open);stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 #map text.done{fill:#fff;stroke:var(--done)}
-.animov{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 2px 10px #0002;z-index:2}
+.animov{z-index:5;position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 2px 10px #0002;z-index:2}
 [hidden]{display:none!important}
 .animov{flex-wrap:wrap;right:72px;max-width:560px}
 .animov>div:first-child{flex:1}
@@ -123,7 +123,16 @@ h1{font-size:clamp(34px,7vw,52px)}
 .mapbox.fs .locs{bottom:max(12px,env(safe-area-inset-bottom))}
 body.nofl{overflow:hidden}
 .ctl button{display:grid;place-items:center}
-.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
+#lmap{position:absolute;inset:0;z-index:1;background:var(--mapbg)}#lmap .leaflet-control-attribution{font-size:10px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mute)}#lmap .leaflet-control-attribution a{color:var(--mute)}
+:root[data-theme=dark] #lmap.osm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88)}
+.lhl{width:28px;height:28px;border-radius:50%;background:var(--bg);border:1.6px solid var(--ink);display:grid;place-items:center;box-shadow:0 1px 3px #0004}.lhl svg{width:19px;height:19px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.lhl svg *{fill:none!important;stroke:inherit!important;vector-effect:none!important}.lhl.ok svg{stroke:#fff}
+.lme{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px #0003}
+.lpin{width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--ink);display:grid;place-items:center;font-size:14px;color:var(--ink)}
+.llab{font:600 12px Inter,sans-serif;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg);white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none}
+.fchip{position:absolute;left:12px;top:12px;z-index:5;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;box-shadow:0 2px 8px #0003;max-width:calc(100% - 90px)}.fchip b{font-size:16px}
+.bpop{position:absolute;right:64px;top:12px;z-index:6;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px #0003;padding:8px;display:flex;flex-direction:column;min-width:170px}.bpop b{font-size:12px;color:var(--mute);padding:4px 8px}.bpop button{text-align:left;border:0;background:none;padding:10px 8px;border-radius:8px;color:var(--ink);font-size:15px}.bpop button.on{background:var(--card);font-weight:600}
+.sfoc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sfoc:empty{display:none}.sfoc button{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:5px 11px;font-size:13.5px;color:var(--ink)}.sfoc button.on{border-color:var(--ink);font-weight:600}
 .ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1;box-shadow:0 1px 3px #0002}
 .locs{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;z-index:3}
 .loc.adr::before{display:none}.loc.adr svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
@@ -137,16 +146,19 @@ body.nofl{overflow:hidden}
 .loc::before{content:"";width:10px;height:10px;border-radius:50%;background:#4a9cff;box-shadow:0 0 0 3px #4a9cff55}
 .loc:disabled{opacity:.75}
 #map #me{fill:#1a73e8;stroke:#fff;pointer-events:none}
-.hint{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 190px);font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
+.hint{z-index:2;position:absolute;left:12px;bottom:10px;max-width:calc(100% - 190px);font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
 </style>
 <section class="mapbox">
-  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><g id="allPat"></g><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g><g id="hlp"></g><g id="pins"></g></svg>
-  <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button><button id="zfs" aria-label="Vollbild" title="Vollbild"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button></div>
+  <svg id="map" role="img" aria-label="Karte der Hamburger Stadtteile"><defs><clipPath id="fclip"></clipPath><g id="allPat"></g><pattern id="both" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect id="pA" width="4" height="8"></rect><rect id="pB" x="4" width="4" height="8"></rect></pattern></defs><g id="shapes"></g><path id="water"></path><path id="airArea"></path><path id="hvs2"></path><path id="hvs"></path><path id="rw"></path><path id="rwc"></path><path id="babc"></path><path id="bab"></path><path id="stb"></path><path id="bzl-path"></path><path id="selp"></path><g id="bzlab"></g><text id="airlab">Flughafen Hamburg</text><circle id="me" r="0"></circle><g id="labels"></g><g id="hlp"></g><g id="pins"></g></svg>
+  <div id="lmap" hidden></div>
+  <button class="fchip" id="fchip" hidden></button>
+  <div class="bpop" id="bpop" hidden><b>Kartenstil</b><button data-b="abk">Abhak-Stil</button><button data-b="osm">OpenStreetMap</button><button data-b="sat">Satellit</button></div>
+  <div class="ctl"><button id="zin" aria-label="Hineinzoomen">+</button><button id="zout" aria-label="Herauszoomen">−</button><button id="zfit" aria-label="Ganze Stadt zeigen" style="font-size:15px">⤢</button><button id="zbase" aria-label="Kartenstil" title="Kartenstil"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><button id="zfs" aria-label="Vollbild" title="Vollbild"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button></div>
   <div class="hint" id="hint">Stadtteil antippen · ziehen &amp; zoomen</div>
   <div class="animov" id="animOv" hidden><div><b id="animD"></b><span id="animN"></span></div><button id="animStop">Stopp</button><div class="tl"><div class="tlb" id="tlB"><i id="tlF"></i></div><div class="tll" id="tlL"></div></div></div>
-  <div class="locs"><button class="loc adr" id="adrBtn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Adresse</button><button class="loc" id="locate">Wo bin ich?</button></div>
+  <div class="locs"><button class="loc adr" id="adrBtn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Suchen</button><button class="loc" id="locate">Wo bin ich?</button></div>
   <div class="adrp" id="adrP" hidden>
-    <form id="adrF" autocomplete="off"><input class="inp" id="adrQ" type="search" enterkeyhint="search" placeholder="Adresse oder Koordinaten" aria-label="Adresse"><button class="btn pri" id="adrGo">Suchen</button><button type="button" class="x" id="adrX" aria-label="Schließen">✕</button></form>
+    <form id="adrF" autocomplete="off"><input class="inp" id="adrQ" type="search" enterkeyhint="search" placeholder="Stadtteil, Adresse oder Koordinaten" aria-label="Suche"><button class="btn pri" id="adrGo">Suchen</button><button type="button" class="x" id="adrX" aria-label="Schließen">✕</button></form>
     <div id="adrR"></div>
   </div>
 </section>
@@ -227,7 +239,7 @@ select.inp{appearance:auto}
 </style>
 <div id="sheet" role="dialog" aria-labelledby="sname">
   <div class="in">
-    <div class="shead"><div><h2 id="sname"></h2><div id="sbez"></div></div><button class="x" id="sclose" aria-label="Schließen">✕</button></div>
+    <div class="shead"><div><h2 id="sname"></h2><div id="sbez"></div><div class="sfoc" id="sfoc"></div></div><button class="x" id="sclose" aria-label="Schließen">✕</button></div>
     <button id="tog"></button>
     <div class="first" id="sfirst"></div>
     <div class="chips vl" id="vlist"></div>
@@ -648,13 +660,17 @@ $('#hvs').setAttribute('d',D.hvs||'');$('#hvs2').setAttribute('d',D.hvs2||'');$(
 if(D.air){$('#airlab').setAttribute('x',D.air[0]);$('#airlab').setAttribute('y',D.air[1])}else $('#airlab').remove();
 const gB=$('#bzlab');(D.bzlab||[]).forEach(b=>{const t=document.createElementNS(ns,'text');t.setAttribute('x',b.c[0]);t.setAttribute('y',b.c[1]);t.textContent=b.n;gB.appendChild(t)});
 
-let vb={x:0,y:0,w:2000,h:2000},full=null,mePt=null,locHere=null,locAcc=0;
+let vb={x:0,y:0,w:2000,h:2000},full=null,mePt=null,meLL=null,locHere=null,locAcc=0;
+let mbase=(()=>{try{return localStorage.getItem('hhBase')||'abk'}catch(e){return 'abk'}})(),focus=null;
+let LM=null,Lst={},Lbz=null,Lmask=null,Lumr=null,Lrings={},Ltiles={},Lmk=null,LpatDefs=null,LmaskKey='';
+
 function applyVb(){
   svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   const cw=svg.clientWidth||360,ch=svg.clientHeight||400,upp=Math.max(vb.w/cw,vb.h/ch);
   const zoomedOut=!full||vb.w>full.w/2.2;
+  const fs=focSet();
   for(const t of gL.children){
-    const f=byN[t.dataset.n],show=f.n===sel||(!zoomedOut&&f.a/(upp*upp)>2600);
+    const f=byN[t.dataset.n],show=(!fs||fs.has(f.n))&&(f.n===sel||(fs&&fs.size<=20)||(!zoomedOut&&f.a/(upp*upp)>2600));
     t.style.display=show?'':'none';
     if(show){t.setAttribute('font-size',(12*upp).toFixed(1));t.style.strokeWidth=(3*upp).toFixed(2)}
   }
@@ -662,14 +678,14 @@ function applyVb(){
   {const pw=10*upp,pt=$('#both');pt.setAttribute('width',pw);pt.setAttribute('height',pw);$('#pA').setAttribute('width',pw/2);$('#pA').setAttribute('height',pw);$('#pB').setAttribute('x',pw/2);$('#pB').setAttribute('width',pw/2);$('#pB').setAttribute('height',pw)}
   $('#hvs2').style.display=(full&&vb.w<full.w/3)?'':'none';
   const mc=$('#me');if(mePt){mc.setAttribute('cx',mePt[0]);mc.setAttribute('cy',mePt[1]);mc.setAttribute('r',(7*upp).toFixed(2));mc.style.strokeWidth=(2.5*upp).toFixed(2)}else mc.setAttribute('r',0);
-  {const g=$('#pins'),u=members[viewing],pl=[];if(u){if(u.home&&byN[u.home]&&byN[u.home].d)pl.push([u.home,'⌂']);if(u.fav&&byN[u.fav]&&byN[u.fav].d)pl.push([u.fav,'★'])}
+  {const g=$('#pins'),u=members[viewing],pl=[];if(u){if(u.home&&byN[u.home]&&byN[u.home].d&&(!fs||fs.has(u.home)))pl.push([u.home,'⌂']);if(u.fav&&byN[u.fav]&&byN[u.fav].d&&(!fs||fs.has(u.fav)))pl.push([u.fav,'★'])}
     const same=pl.length===2&&pl[0][0]===pl[1][0];
     g.innerHTML=pl.map(([n,s],i)=>{const c=byN[n].c,r=10*upp,x=c[0]+(same?(i?1:-1)*r*1.15:0),y=c[1]-20*upp;return `<circle cx="${x}" cy="${y}" r="${r}" stroke-width="${1.5*upp}"/><text x="${x}" y="${y+(s==='⌂'?-.5*upp:0)}" font-size="${(s==='⌂'?14:12)*upp}">${s}</text>`}).join('')}
-  drawHlPins(upp,zoomedOut);
+  drawHlPins(upp,zoomedOut&&!fs);
   const rwW=Math.max(2.3,2*upp);$('#rw').style.strokeWidth=rwW.toFixed(2);
   const rc=$('#rwc');if(upp<0.25){rc.style.display='';rc.style.strokeWidth=(0.25).toFixed(2);rc.style.strokeDasharray='1.5 1.2'}else rc.style.display='none';
-  const al=$('#airlab');if(al){al.style.display=zoomedOut?'none':'';al.setAttribute('font-size',(11*upp).toFixed(1));al.style.strokeWidth=(3*upp).toFixed(2)}
-  for(const t of $('#bzlab').children){t.style.display=zoomedOut?'':'none';t.setAttribute('font-size',(Math.min(22,Math.max(13,cw/24))*upp).toFixed(1));t.style.strokeWidth=(3.5*upp).toFixed(2)}
+  const al=$('#airlab');if(al){al.style.display=zoomedOut||(fs&&!fs.has('Fuhlsbüttel'))?'none':'';al.setAttribute('font-size',(11*upp).toFixed(1));al.style.strokeWidth=(3*upp).toFixed(2)}
+  for(const t of $('#bzlab').children){t.style.display=zoomedOut&&!fs?'':'none';t.setAttribute('font-size',(Math.min(22,Math.max(13,cw/24))*upp).toFixed(1));t.style.strokeWidth=(3.5*upp).toFixed(2)}
 }
 function fit(){
   const cw=svg.clientWidth||360,ch=svg.clientHeight||400,pad=30,W=D.w+pad*2,H=D.h+pad*2,r=cw/ch;
@@ -679,6 +695,7 @@ function fit(){
 function zoomAt(f,cx,cy){const nw=vb.w*f;if(nw<full.w/16||nw>full.w*1.2)return;vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.w=nw;vb.h*=f;applyVb()}
 function toSvg(px,py){const r=svg.getBoundingClientRect();return[vb.x+(px-r.left)/r.width*vb.w,vb.y+(py-r.top)/r.height*vb.h]}
 function focusOn(n){
+  if(LM&&mbase!=='abk'){const l=Lst[n];if(l)LM.fitBounds(l.getBounds(),{padding:[40,40],maxZoom:15})}
   const p=gS.querySelector(`[data-n="${CSS.escape(n)}"]`);if(!p)return;
   const b=p.getBBox(),r=svg.clientWidth/svg.clientHeight;
   let w=Math.max(b.width*3,full.w/8),h=w/r;if(h<b.height*3){h=b.height*3;w=h*r}
@@ -697,10 +714,10 @@ svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch0=null});
 svg.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(e.deltaY*.0015),cx,cy)},{passive:false});
 const ctr=()=>[vb.x+vb.w/2,vb.y+vb.h/2];
 const mbox=$('.mapbox'),fsBtn=$('#zfs'),fsIcon=fsBtn.innerHTML;
-function setFs(on){setTimeout(syncHist,0);mbox.classList.toggle('fs',on);document.body.classList.toggle('nofl',on);fsBtn.innerHTML=on?'<span style="font-size:20px">✕</span>':fsIcon;fsBtn.setAttribute('aria-label',on?'Vollbild beenden':'Vollbild')}
+function setFs(on){setTimeout(syncHist,0);setTimeout(()=>{LM&&LM.invalidateSize()},60);mbox.classList.toggle('fs',on);document.body.classList.toggle('nofl',on);fsBtn.innerHTML=on?'<span style="font-size:20px">✕</span>':fsIcon;fsBtn.setAttribute('aria-label',on?'Vollbild beenden':'Vollbild')}
 fsBtn.onclick=()=>setFs(!mbox.classList.contains('fs'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mbox.classList.contains('fs')&&!sel)setFs(false)});
-$('#zin').onclick=()=>zoomAt(.6,...ctr());$('#zout').onclick=()=>zoomAt(1/.6,...ctr());$('#zfit').onclick=fit;
+$('#zin').onclick=()=>{if(lOn())LM.zoomIn();else zoomAt(.6,...ctr())};$('#zout').onclick=()=>{if(lOn())LM.zoomOut();else zoomAt(1/.6,...ctr())};$('#zfit').onclick=()=>{const fs=focSet();if(fs)zoomNames([...fs]);else if(lOn())LM.fitBounds(Lbz.getBounds(),{padding:[6,6]});else fit()};
 new ResizeObserver(()=>{if(!full)return;const c=ctr(),k=vb.w/full.w;fit();if(k<.99){const w=full.w*k,h=full.h*k;vb={x:c[0]-w/2,y:c[1]-h/2,w,h};applyVb()}}).observe(svg);
 fit();
 
@@ -782,6 +799,7 @@ function renderSheet(){
   if(!sel)return;const f=byN[sel],own=mine(),arr=vs(viewing,sel),v=curV();
   if(v)selV=v.id;
   $('#sname').textContent=sel;
+  $('#sfoc').innerHTML=f.d?`<button data-fo="st" class="${focus&&focus.t==='st'&&focus.n===f.n?'on':''}">◎ Fokus ${esc(f.n)}</button><button data-fo="bz" class="${focus&&focus.t==='bz'&&focus.n===f.b?'on':''}">◎ Bezirk ${esc(f.b)}</button>`:'';
   $('#sbez').textContent=(locHere===sel?'Du bist hier'+(locAcc>300?' (ungefähr, ±'+Math.round(locAcc)+' m)':'')+' · ':'')+'Bezirk '+f.b+(f.d?'':' · Insel, nicht auf der Karte')+(own?'':' · Ansicht von '+nameOf(viewing));
   const dr=isDraft();const tog=$('#tog');tog.disabled=!own||arr.length>0||dr;tog.classList.toggle('on',arr.length>0);tog.classList.toggle('drf',dr&&!arr.length);
   tog.textContent=dr&&!arr.length?'Neuer Eintrag':arr.length?'✓ Abgehakt'+(arr.length>1?' · '+arr.length+' Besuche':''):(own?'Abhaken':'Noch offen');
@@ -913,12 +931,20 @@ function parseCoord(q){const s=q.trim();if(!/^[\d\s.,°º'′’"″+\-NnEeOoSsW
   if(!(a>=53&&a<=55&&b>=7&&b<=11))return {bad:1};return{lat:a,lon:b}}
 const fmtC=(lat,lon)=>nf(lat,5)+'° N, '+nf(lon,5)+'° O';
 const adrWhere=(lat,lon)=>(lat>53.85&&lon<8.8)?'Neuwerk':whereIs(toMap(lon,lat));
-function adrShow(i){const a=adrHits[i];if(!a||!a.n)return;adrP.hidden=true;mePt=byN[a.n].d?toMap(a.lon,a.lat):null;locHere=null;
+function adrShow(i){const a=adrHits[i];if(!a||!a.n)return;adrP.hidden=true;mePt=byN[a.n].d?toMap(a.lon,a.lat):null;meLL=mePt?[a.lat,a.lon]:null;locHere=null;
   if(me&&viewing!==me)view(me);openSheet(a.n);if(byN[a.n].d){focusOn(a.n);svg.scrollIntoView({behavior:'smooth',block:'start'})}
   toast(a.t+' liegt in '+a.n)}
-$('#adrR').onclick=e=>{const b=e.target.closest('[data-i]');if(b)adrShow(+b.dataset.i)};
+$('#adrR').onclick=e=>{const fo=e.target.closest('[data-fo]');if(fo){adrP.hidden=true;setFocus({t:fo.dataset.fo,n:fo.dataset.n});return}const b=e.target.closest('[data-i]');if(b)adrShow(+b.dataset.i)};
+const BZN=[...new Set(D.f.map(f=>f.b))];
+const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
+function nameHits(q){const k=nrm(q);if(k.length<2||/\d/.test(q))return [];
+  const st=D.f.filter(f=>f.d&&nrm(f.n).includes(k)).sort((a,b)=>(nrm(b.n).startsWith(k)-nrm(a.n).startsWith(k))||a.n.localeCompare(b.n)).slice(0,6).map(f=>({t:'st',n:f.n,b:f.b}));
+  const bz=BZN.filter(b=>nrm(b).includes(k)).map(b=>({t:'bz',n:b}));return [...st,...bz]}
+const hitHtml=hs=>hs.map(x=>`<button data-fo="${x.t}" data-n="${esc(x.n)}"><b>◎ ${esc(x.n)}</b><small>${x.t==='st'?'Stadtteil · Bezirk '+esc(x.b):'Bezirk · '+D.f.filter(f=>f.b===x.n&&f.d).length+' Stadtteile'} – Fokus</small></button>`).join('');
+$('#adrQ').oninput=()=>{const hs=nameHits($('#adrQ').value);$('#adrR').innerHTML=hs.length?hitHtml(hs)+'<p style="font-size:12px">Oder auf „Suchen“ für eine Adresse.</p>':''};
 $('#adrF').onsubmit=async e=>{e.preventDefault();const q=$('#adrQ').value.trim(),R=$('#adrR');if(q.length<3){R.innerHTML='<p>Bitte eine Adresse eingeben.</p>';return}
   R.innerHTML='<p>Suche …</p>';$('#adrGo').disabled=true;
+  {const hs=nameHits(q),ex=hs.filter(x=>nrm(x.n)===nrm(q));if(ex.length===1){$('#adrGo').disabled=false;adrP.hidden=true;setFocus({t:ex[0].t,n:ex[0].n});return}if(ex.length>1){$('#adrGo').disabled=false;R.innerHTML=hitHtml(ex);return}}
   const pc=parseCoord(q);
   if(pc){$('#adrGo').disabled=false;if(pc.bad){R.innerHTML='<p>Diese Koordinaten liegen nicht in Hamburg. Format z. B. 53.5874, 9.9697</p>';return}
     const n=adrWhere(pc.lat,pc.lon);adrHits=[{...pc,n,t:fmtC(pc.lat,pc.lon)}];
@@ -936,6 +962,87 @@ $('#adrF').onsubmit=async e=>{e.preventDefault();const q=$('#adrQ').value.trim()
     R.innerHTML=adrHits.map((a,i)=>a.n?`<button data-i="${i}"><b>${esc(a.t)}</b><small>liegt in <b style="display:inline">${esc(a.n)}</b> · Bezirk ${esc(byN[a.n].b)}</small></button>`:`<p><b>${esc(a.t)}</b> liegt nicht in Hamburg.</p>`).join('')+'<p style="font-size:12px">Adresssuche: © OpenStreetMap-Mitwirkende</p>';
   }catch(err){R.innerHTML='<p>Die Adresssuche ist gerade nicht erreichbar. Bitte später noch einmal versuchen.</p>'}
   finally{$('#adrGo').disabled=false}};
+/* ---------- Kartenstil (Abhak / OSM / Satellit) & Fokus ---------- */
+const lOn=()=>!!LM&&mbase!=='abk';
+function focSet(){if(!focus)return null;return new Set(focus.t==='st'?[focus.n]:D.f.filter(f=>f.b===focus.n&&f.d).map(f=>f.n))}
+function zoomNames(ns){
+  if(lOn()){let b=null;for(const n of ns){const l=Lst[n];if(!l)continue;const x=l.getBounds();b=b?b.extend(x):L.latLngBounds(x.getSouthWest(),x.getNorthEast())}if(b)LM.fitBounds(b,{padding:[34,34],maxZoom:16})}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const n of ns){const p=gS.querySelector(`[data-n="${CSS.escape(n)}"]`);if(!p||p.style.display==='none')continue;const b=p.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)}
+  if(x0>x1||!full)return;const r=(svg.clientWidth||360)/(svg.clientHeight||400),pw=(x1-x0)*1.18,ph=(y1-y0)*1.18;
+  let w=Math.max(pw,ph*r,full.w/15),hh=w/r;vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-hh/2,w,h:hh};applyVb()}
+function applyFocusSvg(){const fs=focSet();
+  for(const p of gS.children)p.style.display=fs&&!fs.has(p.dataset.n)?'none':'';
+  $('#fclip').innerHTML=fs?[...fs].map(n=>`<path d="${byN[n].d}"/>`).join(''):'';
+  for(const id of ['water','airArea','hvs2','hvs','rw','rwc','babc','bab','stb','bzl-path']){const e=document.getElementById(id);if(e)fs?e.setAttribute('clip-path','url(#fclip)'):e.removeAttribute('clip-path')}
+  applyVb()}
+function setFocus(f){focus=f;applyFocusSvg();renderMap();
+  const fs=focSet();if(fs)zoomNames([...fs]);else if(lOn())LM.fitBounds(Lbz.getBounds(),{padding:[6,6]});else fit();
+  const c=$('#fchip');c.hidden=!f;if(f)c.innerHTML=`◎ ${f.t==='bz'?'Bezirk ':''}${esc(f.n)} <b>✕</b>`;
+  if(sel)renderSheet()}
+$('#fchip').onclick=()=>setFocus(null);
+$('#sfoc').onclick=e=>{const b=e.target.closest('[data-fo]');if(!b||!sel)return;const f=byN[sel],nf=b.dataset.fo==='st'?{t:'st',n:f.n}:{t:'bz',n:f.b};
+  const same=focus&&focus.t===nf.t&&focus.n===nf.n;closeSheet();setFocus(same?null:nf);svg.scrollIntoView({behavior:'smooth',block:'start'})};
+function loadJs(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+let Lload=null;
+function ensureL(){if(Lload)return Lload;Lload=(async()=>{
+  if(!window.L){const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);await loadJs('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')}
+  const [st,bz,um]=await Promise.all(['stadtteile.geojson','bezirke.geojson','hamburg-umriss.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()})));
+  $('#lmap').hidden=false;
+  LM=L.map('lmap',{zoomControl:false,minZoom:9,maxZoom:19,zoomSnap:.25,wheelPxPerZoomLevel:90,tap:false});
+  LM.attributionControl.setPrefix(false);
+  Ltiles.osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  Ltiles.sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri, Maxar, Earthstar Geographics'});
+  const ll=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o};Lumr=um.map(ll);
+  LM.createPane('mask').style.zIndex=402;LM.createPane('mk').style.zIndex=640;
+  Lmask=L.polygon([[[40,-10],[40,25],[65,25],[65,-10]],...Lumr],{pane:'mask',stroke:false,fillOpacity:1,fillRule:'evenodd',interactive:false}).addTo(LM);
+  L.geoJSON(st,{style:()=>({weight:1.2,fillOpacity:0}),onEachFeature:(f,l)=>{const n=f.properties.n;Lst[n]=l;const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates,R=[];for(const pl of polys)for(const r of pl)R.push(r.map(c=>[c[1],c[0]]));Lrings[n]=R;
+    l.on('click',e=>{L.DomEvent.stopPropagation(e);openSheet(n)})}}).addTo(LM);
+  Lbz=L.geoJSON(bz,{interactive:false,style:()=>({fill:false,weight:2.4})}).addTo(LM);
+  Lmk=L.layerGroup().addTo(LM);
+  LM.on('click',()=>{if(sel)closeSheet();if(hsel)closeHl()});
+  LM.fitBounds(Lbz.getBounds(),{padding:[6,6]});LM.setMaxBounds(Lbz.getBounds().pad(.3));
+})();Lload.catch(()=>{Lload=null});return Lload}
+function lpat(id){
+  const src=document.getElementById(id);if(!src)return null;const cols=[...src.querySelectorAll('rect')].map(r=>r.getAttribute('fill')||'#888');
+  if(!LpatDefs){const sv=Lst[Object.keys(Lst)[0]]._path.ownerSVGElement;LpatDefs=document.createElementNS('http://www.w3.org/2000/svg','defs');sv.prepend(LpatDefs)}
+  const k='L_'+id+'_'+cols.join('').replace(/[^a-z0-9]/gi,'');
+  if(!document.getElementById(k)){const w=6;LpatDefs.insertAdjacentHTML('beforeend',`<pattern id="${k}" patternUnits="userSpaceOnUse" width="${w*cols.length}" height="10" patternTransform="rotate(45)">${cols.map((c,i)=>`<rect x="${i*w}" width="${w}" height="10" fill="${c}"/>`).join('')}</pattern>`)}
+  return `url(#${k})`}
+function lsync(){if(!lOn())return;
+  const fs=focSet(),SA=mbase==='sat',cs=getComputedStyle(document.documentElement),ink=cs.getPropertyValue('--ink').trim()||'#10171c';
+  for(const p of gS.children){const n=p.dataset.n,l=Lst[n];if(!l)continue;
+    if(fs&&!fs.has(n)){l.setStyle({opacity:0,fillOpacity:0});if(l._path)l._path.style.pointerEvents='none';continue}
+    if(l._path)l._path.style.pointerEvents='';
+    const open=!p.style.fill&&!p.classList.contains('done')&&!p.classList.contains('mine')&&!p.classList.contains('both');
+    let fc=getComputedStyle(p).fill;if(fc.startsWith('url(')){const m=fc.match(/#([^"')]+)/);fc=(m&&lpat(m[1]))||'#888'}
+    const s=n===sel;
+    l.setStyle({color:s?(SA?'#fff':ink):(SA?'#fff':'#3b4750'),weight:s?3.5:(fs?2.2:1.2),opacity:SA?.9:.75,fillColor:open?'#000':fc,fillOpacity:open?0:(SA?.5:.42)});if(s)l.bringToFront()}
+  Lbz.setStyle({opacity:fs?0:1,color:SA?'#ffd54a':'#55616a'});
+  const key=fs?[...fs].sort().join('|'):'';if(key!==LmaskKey){LmaskKey=key;const holes=fs?[...fs].flatMap(n=>Lrings[n]||[]):Lumr;Lmask.setLatLngs([[[40,-10],[40,25],[65,25],[65,-10]],...holes])}
+  Lmask.setStyle({fillColor:cs.getPropertyValue('--mapbg').trim()||'#f4f6f7'});
+  Lmk.clearLayers();
+  if(!vgOn()){const H=hOf(viewing),col=okColor(members[viewing]&&members[viewing].color);
+    for(const x of HL){if(fs&&!fs.has(x.s))continue;const ok=!!H[x.k];
+      L.marker([x.ll[1],x.ll[0]],{pane:'mk',title:x.n,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:`<div class="lhl ${ok?'ok':''}" style="${ok?'background:'+col+';border-color:'+col:''}"><svg viewBox="0 0 24 24">${HICON[x.k]}</svg></div>`})}).on('click',e=>{L.DomEvent.stopPropagation(e);openHl(x.k)}).addTo(Lmk)}}
+  if(fs&&fs.size<=20)for(const n of fs){const l=Lst[n];if(l)L.marker(l.getBounds().getCenter(),{pane:'mk',interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="llab">${esc(n)}</div>`})}).addTo(Lmk)}
+  {const u=members[viewing];if(u)for(const [n,sym] of [[u.home,'⌂'],[u.fav,'★']]){const l=n&&Lst[n];if(!l||(fs&&!fs.has(n)))continue;const c=l.getBounds().getCenter();L.marker([c.lat+(sym==='★'&&u.home===u.fav?0:.0015),c.lng+(sym==='★'&&u.home===u.fav?.003:0)],{pane:'mk',interactive:false,icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:`<div class="lpin">${sym}</div>`})}).addTo(Lmk)}}
+  if(meLL)L.marker(meLL,{pane:'mk',interactive:false,icon:L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:'<div class="lme"></div>'})}).addTo(Lmk);
+}
+{const _rm=renderMap;renderMap=function(){_rm();try{lsync()}catch(e){console.error(e)}}}
+async function setBase(b){
+  $('#bpop').hidden=true;
+  if(b!=='abk'){try{await ensureL()}catch(e){toast('Die Karte konnte nicht geladen werden. Bitte später noch einmal versuchen.');b='abk'}}
+  mbase=b;try{localStorage.setItem('hhBase',b)}catch(e){}
+  for(const x of $('#bpop').querySelectorAll('button'))x.classList.toggle('on',x.dataset.b===b);
+  if(b==='abk'){$('#lmap').hidden=true;applyVb();return}
+  $('#lmap').hidden=false;$('#lmap').classList.toggle('osm',b==='osm');
+  for(const k in Ltiles)Ltiles[k].remove();Ltiles[b].addTo(LM);
+  LM.invalidateSize();lsync();const fs=focSet();if(fs)zoomNames([...fs]);else if(sel&&Lst[sel])focusOn(sel)}
+$('#zbase').onclick=e=>{e.stopPropagation();const P=$('#bpop');P.hidden=!P.hidden;for(const x of P.querySelectorAll('button'))x.classList.toggle('on',x.dataset.b===mbase)};
+$('#bpop').onclick=e=>{const b=e.target.closest('[data-b]');if(b)setBase(b.dataset.b)};
+document.addEventListener('click',e=>{const P=$('#bpop');if(!P.hidden&&!e.target.closest('#bpop,#zbase'))P.hidden=true});
+if(mbase!=='abk')setTimeout(()=>setBase(mbase),300);
 function locDone(){locBtn.disabled=false;locBtn.textContent='Wo bin ich?'}
 locBtn.onclick=()=>{
   if(!navigator.geolocation||!D.pj){toast('Dein Browser kann den Standort nicht bestimmen.');return}
@@ -945,8 +1052,8 @@ locBtn.onclick=()=>{
     const lon=pos.coords.longitude,lat=pos.coords.latitude;locAcc=pos.coords.accuracy||0;
     const pt=toMap(lon,lat);
     const n=(lat>53.85&&lon<8.8)?'Neuwerk':whereIs(pt);
-    if(!n){mePt=null;locHere=null;applyVb();toast('Du bist gerade nicht in Hamburg.');return}
-    mePt=byN[n].d?pt:null;locHere=n;
+    if(!n){mePt=null;meLL=null;locHere=null;applyVb();toast('Du bist gerade nicht in Hamburg.');return}
+    mePt=byN[n].d?pt:null;meLL=mePt?[lat,lon]:null;locHere=n;
     if(me&&viewing!==me)view(me);
     openSheet(n);
     if(byN[n].d){focusOn(n);svg.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -1456,7 +1563,7 @@ function syncHist(){if(hFromPop)return;const o=anyOpen();if(o&&!hPushed){history
 window.addEventListener('popstate',()=>{if(!hPushed)return;hPushed=false;hFromPop=true;
   if(hsel)closeHl();else if(sel&&sheet.classList.contains('open'))closeSheet();else if($('#intro').classList.contains('show'))closeIntro();else if($('.mapbox').classList.contains('fs'))setFs(false);
   setTimeout(()=>{hFromPop=false;syncHist()},0)});
-document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#sheet,#hsheet,#map,#toast,#intro,#gate'))return;if(sel&&sheet.classList.contains('open'))closeSheet();if(hsel)closeHl()},true);
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#sheet,#hsheet,#map,#lmap,#toast,#intro,#gate,#fchip,#bpop'))return;if(sel&&sheet.classList.contains('open'))closeSheet();if(hsel)closeHl()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(hsel)closeHl();else if(sel)closeSheet()}});
 $('#hsTog').onclick=()=>{if(!hsel||!me||!mine())return;if(hdraft&&hdraft.k===hsel){hdraft=null;renderHSheet();return}const v=hOf(me)[hsel];if(v){const old=v,k=hsel;saveHl(k,null);toast('Highlight entfernt',()=>saveHl(k,old));if(v.p)setTimeout(()=>{if(!hOf(me)[k]&&db){delete phCache[phId(me,'h'+k)];deleteDoc(doc(db,'photos',phId(me,'h'+k))).catch(()=>{})}},9000)}else{hdraft={k:hsel,v:{d:'',w:[],ts:Date.now()}};renderHSheet()}};
 function saveHlDraft(){if(!hdraft||hdraft.k!==hsel||!mine())return;const x=HL.find(y=>y.k===hsel),r=parseD($('#hstxt').value),hn=$('#hshint');
@@ -1478,7 +1585,7 @@ let hlPts=null;
 function drawHlPins(upp,zoomedOut){const g=$('#hlp');if(zoomedOut||vgOn()){g.innerHTML='';return}
   if(!hlPts)hlPts=HL.map(x=>({...x,p:toMap(x.ll[0],x.ll[1])}));
   const H=hOf(viewing),r=13*upp,col=okColor(members[viewing]&&members[viewing].color);
-  g.innerHTML=hlPts.map(x=>{const ok=!!H[x.k];return `<g data-h="${x.k}" class="${ok?'ok':''}"><title>${esc(x.n)}</title><circle cx="${x.p[0]}" cy="${x.p[1]}" r="${r}" stroke-width="${1.6*upp}" style="${ok?'fill:'+col+';stroke:'+col:''}"/><svg x="${x.p[0]-r*.75}" y="${x.p[1]-r*.75}" width="${r*1.5}" height="${r*1.5}" viewBox="0 0 24 24" style="${ok?'stroke:#fff':''}">${HICON[x.k]}</svg></g>`}).join('')}
+  const fs=focSet();g.innerHTML=hlPts.filter(x=>!fs||fs.has(x.s)).map(x=>{const ok=!!H[x.k];return `<g data-h="${x.k}" class="${ok?'ok':''}"><title>${esc(x.n)}</title><circle cx="${x.p[0]}" cy="${x.p[1]}" r="${r}" stroke-width="${1.6*upp}" style="${ok?'fill:'+col+';stroke:'+col:''}"/><svg x="${x.p[0]-r*.75}" y="${x.p[1]-r*.75}" width="${r*1.5}" height="${r*1.5}" viewBox="0 0 24 24" style="${ok?'stroke:#fff':''}">${HICON[x.k]}</svg></g>`}).join('')}
 let themePref=lsGet('hhTheme')||'light';
 function applyTheme(){const d=themePref==='dark'||(themePref==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
   if(d)document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;
